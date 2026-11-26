@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
+import { supabase } from '../../lib/supabaseClient.js';
+import { useAuth } from '../../hooks/useAuth.js';
+import PageHeader from '../../components/common/PageHeader.jsx';
+import Modal from '../../components/common/Modal.jsx';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import EmptyState from '../../components/common/EmptyState.jsx';
+import StatusBadge from '../../components/common/StatusBadge.jsx';
+import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
+import { formatDate } from '../../lib/formatters.js';
+
+const emptyForm = { title: '', body: '', course_id: '' };
+
+export default function AdminAnnouncementsPage() {
+  const { user } = useAuth();
+  const [items, setItems] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [annRes, courseRes] = await Promise.all([
+      supabase.from('announcements').select('*, courses(id, code, name)').order('created_at', { ascending: false }),
+      supabase.from('courses').select('id, code, name').order('name'),
+    ]);
+    if (annRes.error) toast.error(annRes.error.message); else setItems(annRes.data || []);
+    if (courseRes.error) toast.error(courseRes.error.message); else setCourses(courseRes.data || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
+  const openEdit = (item) => {
+    setEditing(item);
+    setForm({ title: item.title || '', body: item.body || '', course_id: item.course_id || '' });
+    setModalOpen(true);
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: form.title.trim(),
+      body: form.body.trim(),
+      course_id: form.course_id || null,
+      created_by: editing?.created_by || user?.id || null,
+    };
+    if (!payload.title || !payload.body) return toast.error('Title and body are required.');
+    setSaving(true);
+    try {
+      const query = editing
+        ? supabase.from('announcements').update({ title: payload.title, body: payload.body, course_id: payload.course_id }).eq('id', editing.id)
+        : supabase.from('announcements').insert(payload);
+      const { error } = await query;
+      if (error) throw error;
+      toast.success(editing ? 'Announcement updated' : 'Announcement created');
+      setModalOpen(false);
+      load();
+    } catch (error) {
+      toast.error(error.message || 'Failed to save announcement.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const { error } = await supabase.from('announcements').delete().eq('id', deleteTarget.id);
+      if (error) throw error;
+      toast.success('Announcement deleted');
+      setDeleteTarget(null);
+      load();
+    } catch (error) {
+      toast.error(error.message || 'Failed to delete announcement.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Announcements"
+        description="Create and manage announcements for everyone or a specific course."
+        action={
+          <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+            <Plus className="h-4 w-4" /> New announcement
+          </button>
+        }
+      />
+
+      {loading ? <TableSkeleton cols={4} /> : items.length === 0 ? (
+        <EmptyState icon={Megaphone} title="No announcements" description="Create an announcement for all students or a specific course." actionLabel="New announcement" onAction={openCreate} />
+      ) : (
+        <div className="space-y-4">
+          {items.map((item) => (
+            <div key={item.id} className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-semibold text-gray-900">{item.title}</h3>
+                    <StatusBadge status={item.course_id ? 'course' : 'everyone'} label={item.course_id ? `${item.courses?.code || 'Course'}` : 'Everyone'} />
+                  </div>
+                  <p className="mt-1 text-sm text-gray-600 whitespace-pre-wrap">{item.body}</p>
+                  <p className="mt-2 text-xs text-gray-400">{formatDate(item.created_at)}{item.updated_at !== item.created_at ? ` · updated ${formatDate(item.updated_at)}` : ''}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => openEdit(item)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-indigo-600"><Pencil className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setDeleteTarget(item)} className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Modal open={modalOpen} title={editing ? 'Edit announcement' : 'New announcement'} onClose={() => !saving && setModalOpen(false)}>
+        <form onSubmit={save} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Title</label>
+            <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Target</label>
+            <select value={form.course_id} onChange={(e) => setForm({ ...form, course_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <option value="">Everyone</option>
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Message</label>
+            <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" rows={5} required />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setModalOpen(false)} disabled={saving} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancel</button>
+            <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete announcement"
+        message={`Delete "${deleteTarget?.title}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        danger
+        loading={deleting}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
+    </div>
+  );
+}

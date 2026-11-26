@@ -1,0 +1,71 @@
+import { NavLink } from 'react-router-dom';
+import {
+  BookOpen,
+  GraduationCap,
+  LayoutDashboard,
+  Megaphone,
+  Users,
+  X,
+} from 'lucide-react';
+
+const adminItems = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/students', label: 'Students', icon: Users },
+  { to: '/admin/courses', label: 'Courses', icon: GraduationCap },
+  { to: '/admin/units', label: 'Units', icon: BookOpen },
+  { to: '/admin/announcements', label: 'Announcements', icon: Megaphone },
+];
+
+const studentItems = [
+  { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/student/profile', label: 'Profile', icon: Users },
+  { to: '/student/units', label: 'Units', icon: BookOpen },
+  { to: '/student/announcements', label: 'Announcements', icon: Megaphone },
+];
+
+export default function Sidebar({ role, open, onClose }) {
+  const items = role === 'admin' ? adminItems : studentItems;
+  return (
+    <>
+      {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={onClose} />}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 transform border-r border-gray-200 bg-white transition-transform lg:static lg:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-gray-100 px-5">
+          <div className="flex items-center gap-2">
+            <div className="rounded-lg bg-indigo-600 p-1.5 text-white">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <span className="font-semibold text-gray-900">Student Portal</span>
+          </div>
+          <button type="button" className="rounded p-1 text-gray-400 hover:bg-gray-100 lg:hidden" onClick={onClose}>
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <nav className="space-y-1 p-3">
+          {items.map(({ to, label, icon, end }) => {
+            const Icon = icon;
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                    isActive ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  }`
+                }
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </NavLink>
+            );
+          })}
+        </nav>
+      </aside>
+    </>
+  );
+}
