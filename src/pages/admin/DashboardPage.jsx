@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { BookOpen, GraduationCap, UserCheck, Users } from 'lucide-react';
+import { GraduationCap, UserCheck, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { supabase } from '../../lib/supabaseClient.js';
 import { CardSkeleton, TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
@@ -10,7 +10,6 @@ import { formatDate } from '../../lib/formatters.js';
 const statCards = [
   { key: 'total_students', label: 'Total students', icon: Users },
   { key: 'total_courses', label: 'Courses', icon: GraduationCap },
-  { key: 'total_units', label: 'Units', icon: BookOpen },
   { key: 'total_enrollments', label: 'Enrollments', icon: UserCheck },
 ];
 
@@ -46,7 +45,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {loading ? statCards.map((c) => <CardSkeleton key={c.key} />) : statCards.map(({ key, label, icon }) => {
           const Icon = icon;
           return (

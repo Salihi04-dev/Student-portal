@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Copy, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Copy, Eye, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { PAGE_SIZE } from '../../lib/constants.js';
 import { useDebounce } from '../../hooks/useDebounce.js';
@@ -12,6 +12,7 @@ import EmptyState from '../../components/common/EmptyState.jsx';
 import Pagination from '../../components/common/Pagination.jsx';
 import AvatarInitials from '../../components/common/AvatarInitials.jsx';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
+import TempPasswordModal from '../../components/common/TempPasswordModal.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 
 const emptyForm = { full_name: '', email: '', student_number: '', phone: '', address: '' };
@@ -31,6 +32,9 @@ export default function AdminStudentsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [tempPassword, setTempPassword] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetPasswordData, setResetPasswordData] = useState(null);
   const debouncedSearch = useDebounce(search, 350);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -161,6 +165,34 @@ export default function AdminStudentsPage() {
     }
   };
 
+  const resetPassword = async () => {
+    if (!resetTarget) return;
+    setResetting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error('Missing session token.');
+      const res = await fetch('/api/students/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ studentId: resetTarget.id }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'Failed to reset password.');
+      setResetPasswordData({
+        name: payload.student?.full_name || resetTarget.full_name,
+        email: payload.student?.email || resetTarget.email,
+        password: payload.temporaryPassword,
+      });
+      setResetTarget(null);
+      toast.success('Password reset');
+    } catch (error) {
+      toast.error(error.message || 'Failed to reset password.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
   const courseOptions = useMemo(() => courses.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` })), [courses]);
 
   return (
@@ -217,6 +249,7 @@ export default function AdminStudentsPage() {
                       <div className="flex gap-2">
                         <Link to={`/admin/students/${row.id}`} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-indigo-600" title="View"><Eye className="h-4 w-4" /></Link>
                         <button type="button" onClick={() => openEdit(row)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-indigo-600" title="Edit"><Pencil className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => setResetTarget(row)} className="rounded-lg p-2 text-gray-500 hover:bg-amber-50 hover:text-amber-600" title="Reset password"><KeyRound className="h-4 w-4" /></button>
                         <button type="button" onClick={() => setDeleteTarget(row)} className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     </td>
@@ -285,6 +318,24 @@ export default function AdminStudentsPage() {
           <button type="button" onClick={() => setTempPassword(null)} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Done</button>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={!!resetTarget}
+        title="Reset student password"
+        message={`Reset the password for ${resetTarget?.full_name}? Their current password will stop working immediately.`}
+        confirmLabel="Reset password"
+        danger
+        loading={resetting}
+        onClose={() => !resetting && setResetTarget(null)}
+        onConfirm={resetPassword}
+      />
+
+      <TempPasswordModal
+        open={!!resetPasswordData}
+        title="Student password reset"
+        data={resetPasswordData}
+        onClose={() => setResetPasswordData(null)}
+      />
     </div>
   );
 }

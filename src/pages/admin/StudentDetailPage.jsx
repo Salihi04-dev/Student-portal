@@ -8,6 +8,7 @@ import StatusBadge from '../../components/common/StatusBadge.jsx';
 import Modal from '../../components/common/Modal.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
+import TempPasswordModal from '../../components/common/TempPasswordModal.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 import { formatDate } from '../../lib/formatters.js';
 
@@ -26,6 +27,9 @@ export default function AdminStudentDetailPage() {
   const [confirmCourse, setConfirmCourse] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [removing, setRemoving] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetPasswordData, setResetPasswordData] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -130,6 +134,33 @@ export default function AdminStudentDetailPage() {
     }
   };
 
+  const resetStudentPassword = async () => {
+    setResetting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error('Missing session token.');
+      const res = await fetch('/api/students/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ studentId: id }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'Failed to reset password.');
+      setResetPasswordData({
+        name: payload.student?.full_name || student.full_name,
+        email: payload.student?.email || student.email,
+        password: payload.temporaryPassword,
+      });
+      setResetOpen(false);
+      toast.success('Password reset');
+    } catch (error) {
+      toast.error(error.message || 'Failed to reset password.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
   if (loading) return <TableSkeleton rows={6} cols={2} />;
   if (!student) return <EmptyState title="Student not found" description="The requested student could not be loaded." />;
 
@@ -138,7 +169,12 @@ export default function AdminStudentDetailPage() {
       <PageHeader
         title="Student Details"
         description="Manage student profile, course enrollment, and unit registrations."
-        action={<button type="button" onClick={openEnroll} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">{student.course_id ? 'Change course' : 'Enroll in course'}</button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setResetOpen(true)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Reset password</button>
+            <button type="button" onClick={openEnroll} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">{student.course_id ? 'Change course' : 'Enroll in course'}</button>
+          </div>
+        }
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -256,6 +292,24 @@ export default function AdminStudentDetailPage() {
         loading={removing}
         onClose={() => !removing && setRemoveTarget(null)}
         onConfirm={removeRegistration}
+      />
+
+      <ConfirmDialog
+        open={resetOpen}
+        title="Reset student password"
+        message={`Reset the password for ${student.full_name}? Their current password will stop working immediately.`}
+        confirmLabel="Reset password"
+        danger
+        loading={resetting}
+        onClose={() => !resetting && setResetOpen(false)}
+        onConfirm={resetStudentPassword}
+      />
+
+      <TempPasswordModal
+        open={!!resetPasswordData}
+        title="Student password reset"
+        data={resetPasswordData}
+        onClose={() => setResetPasswordData(null)}
       />
     </div>
   );
