@@ -84,23 +84,23 @@ async function main() {
   console.log('Seeding Student Management System...');
 
   const facultiesData = [
-    { code: 'FST', name: 'Faculty of Science and Technology', description: 'Computing, mathematics, and applied sciences.' },
-    { code: 'FBA', name: 'Faculty of Business and Administration', description: 'Business, management, and finance.' },
+    { name: 'Faculty of Science and Technology', description: 'Computing, mathematics, and applied sciences.' },
+    { name: 'Faculty of Business and Administration', description: 'Business, management, and finance.' },
   ];
 
   const { data: faculties, error: facultiesError } = await supabase
     .from('faculties')
-    .upsert(facultiesData, { onConflict: 'code' })
+    .upsert(facultiesData, { onConflict: 'name' })
     .select();
   if (facultiesError) throw facultiesError;
-  const facultyByCode = Object.fromEntries(faculties.map((f) => [f.code, f]));
+  const facultyByName = Object.fromEntries(faculties.map((f) => [f.name, f]));
 
   const departmentsData = [
-    { faculty: 'FST', code: 'CS', name: 'Computer Science', description: 'Software, systems, and computing.' },
-    { faculty: 'FST', code: 'DS', name: 'Data Science', description: 'Statistics, analytics, and machine learning.' },
-    { faculty: 'FBA', code: 'BUS', name: 'Business Administration', description: 'Management and entrepreneurship.' },
+    { faculty: 'Faculty of Science and Technology', code: 'CS', name: 'Computer Science', description: 'Software, systems, and computing.' },
+    { faculty: 'Faculty of Science and Technology', code: 'DS', name: 'Data Science', description: 'Statistics, analytics, and machine learning.' },
+    { faculty: 'Faculty of Business and Administration', code: 'BUS', name: 'Business Administration', description: 'Management and entrepreneurship.' },
   ].map((d) => ({
-    faculty_id: facultyByCode[d.faculty].id,
+    faculty_id: facultyByName[d.faculty].id,
     code: d.code,
     name: d.name,
     description: d.description,

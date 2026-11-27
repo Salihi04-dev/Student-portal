@@ -23,7 +23,7 @@ export default function StudentDashboardPage() {
       try {
         const { data: enroll, error: enrollError } = await supabase
           .from('enrollments')
-          .select('id, course_id, enrolled_at, courses(id, code, name, credits, departments(id, code, name, faculties(id, code, name)))')
+          .select('id, course_id, enrolled_at, courses(id, code, name, credits, departments(id, code, name, faculties(id, name)))')
           .eq('student_id', profile.id)
           .maybeSingle();
         if (enrollError) throw enrollError;
@@ -85,7 +85,7 @@ export default function StudentDashboardPage() {
               <p className="mt-1 text-sm text-gray-500">
                 {enrollment.courses.credits ?? 0} credits
                 {enrollment.courses.departments
-                  ? ` · ${enrollment.courses.departments.faculties ? `${enrollment.courses.departments.faculties.code} / ` : ''}${enrollment.courses.departments.code}`
+                  ? ` · ${enrollment.courses.departments.faculties ? `${enrollment.courses.departments.faculties.name} / ` : ''}${enrollment.courses.departments.code}`
                   : ''}
               </p>
               <p className="mt-1 text-sm text-gray-500">Enrolled {formatDate(enrollment.enrolled_at)}</p>

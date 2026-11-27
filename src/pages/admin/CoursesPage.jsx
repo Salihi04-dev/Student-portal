@@ -32,8 +32,8 @@ export default function AdminCoursesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     const [coursesRes, deptRes] = await Promise.all([
-      supabase.from('courses').select('*, departments(id, code, name, faculties(id, code, name))').order('name'),
-      supabase.from('departments').select('id, code, name, faculties(id, code, name)').order('name'),
+      supabase.from('courses').select('*, departments(id, code, name, faculties(id, name))').order('name'),
+      supabase.from('departments').select('id, code, name, faculties(id, name)').order('name'),
     ]);
     if (coursesRes.error) toast.error(coursesRes.error.message); else setCourses(coursesRes.data || []);
     if (deptRes.error) toast.error(deptRes.error.message); else setDepartments(deptRes.data || []);
@@ -142,7 +142,7 @@ export default function AdminCoursesPage() {
                     <td className="px-4 py-3 text-gray-700">{course.name}</td>
                     <td className="px-4 py-3 text-gray-500">
                       {course.departments
-                        ? `${course.departments.faculties ? `${course.departments.faculties.code} / ` : ''}${course.departments.code} — ${course.departments.name}`
+                        ? `${course.departments.faculties ? `${course.departments.faculties.name} / ` : ''}${course.departments.code} — ${course.departments.name}`
                         : '—'}
                     </td>
                     <td className="px-4 py-3 text-gray-700">{course.credits ?? '—'}</td>
@@ -169,7 +169,7 @@ export default function AdminCoursesPage() {
               <option value="">Select department</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.faculties ? `${d.faculties.code} / ` : ''}{d.code} — {d.name}
+                  {d.faculties ? `${d.faculties.name} / ` : ''}{d.code} — {d.name}
                 </option>
               ))}
             </select>

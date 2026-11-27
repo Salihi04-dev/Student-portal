@@ -10,8 +10,7 @@ begin;
 -- ---------------------------------------------------------------------------
 create table if not exists public.faculties (
   id uuid primary key default gen_random_uuid(),
-  code text not null unique check (char_length(trim(code)) > 0),
-  name text not null check (char_length(trim(name)) > 0),
+  name text not null unique check (char_length(trim(name)) > 0),
   description text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

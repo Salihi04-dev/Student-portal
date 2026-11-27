@@ -32,8 +32,8 @@ export default function AdminDepartmentsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     const [deptRes, facRes] = await Promise.all([
-      supabase.from('departments').select('*, faculties(id, code, name)').order('name'),
-      supabase.from('faculties').select('id, code, name').order('name'),
+      supabase.from('departments').select('*, faculties(id, name)').order('name'),
+      supabase.from('faculties').select('id, name').order('name'),
     ]);
     if (deptRes.error) toast.error(deptRes.error.message); else setRows(deptRes.data || []);
     if (facRes.error) toast.error(facRes.error.message); else setFaculties(facRes.data || []);
@@ -133,7 +133,7 @@ export default function AdminDepartmentsPage() {
                   <tr key={row.id}>
                     <td className="px-4 py-3 font-medium text-gray-900">{row.code}</td>
                     <td className="px-4 py-3 text-gray-700">{row.name}</td>
-                    <td className="px-4 py-3 text-gray-500">{row.faculties ? `${row.faculties.code} — ${row.faculties.name}` : '—'}</td>
+                    <td className="px-4 py-3 text-gray-500">{row.faculties ? row.faculties.name : '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         <button type="button" onClick={() => openEdit(row)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-indigo-600"><Pencil className="h-4 w-4" /></button>
@@ -154,7 +154,7 @@ export default function AdminDepartmentsPage() {
             <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
             <select value={form.faculty_id} onChange={(e) => setForm({ ...form, faculty_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
               <option value="">Select faculty</option>
-              {faculties.map((f) => <option key={f.id} value={f.id}>{f.code} — {f.name}</option>)}
+              {faculties.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
             {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty before adding a department.</p>}
           </div>

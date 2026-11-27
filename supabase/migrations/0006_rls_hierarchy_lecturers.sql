@@ -159,7 +159,6 @@ select
   d.code as department_code,
   d.name as department_name,
   f.id as faculty_id,
-  f.code as faculty_code,
   f.name as faculty_name
 from public.profiles p
 join public.students s on s.id = p.id

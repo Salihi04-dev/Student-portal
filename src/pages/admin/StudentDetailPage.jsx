@@ -31,7 +31,7 @@ export default function AdminStudentDetailPage() {
     setLoading(true);
     const [profileRes, coursesRes, regRes] = await Promise.all([
       supabase.from('admin_students_overview').select('*').eq('id', id).maybeSingle(),
-      supabase.from('courses').select('id, code, name, credits, departments(id, code, name, faculties(id, code, name))').order('name'),
+      supabase.from('courses').select('id, code, name, credits, departments(id, code, name, faculties(id, name))').order('name'),
       supabase.from('registrations').select('id, created_at, unit_id, units(id, code, name, course_id)').eq('student_id', id).order('created_at', { ascending: false }),
     ]);
 
@@ -165,7 +165,7 @@ export default function AdminStudentDetailPage() {
               <p className="font-medium text-indigo-900">{enrolledCourse.code} — {enrolledCourse.name}</p>
               <p className="mt-1 text-sm text-indigo-700">
                 {enrolledCourse.credits ?? student.course_credits ?? 0} credits
-                {student.faculty_code ? ` · ${student.faculty_code} / ${student.department_code}` : ''}
+                {student.faculty_name ? ` · ${student.faculty_name} / ${student.department_code}` : ''}
               </p>
               <p className="mt-1 text-sm text-indigo-700">Enrolled {formatDate(student.enrolled_at)}</p>
             </div>

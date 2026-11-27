@@ -18,7 +18,6 @@ const adminItems = [
   { to: '/admin/faculties', label: 'Faculties', icon: Building2 },
   { to: '/admin/departments', label: 'Departments', icon: Network },
   { to: '/admin/courses', label: 'Courses', icon: GraduationCap },
-  { to: '/admin/units', label: 'Units', icon: BookOpen },
   { to: '/admin/announcements', label: 'Announcements', icon: Megaphone },
 ];
 

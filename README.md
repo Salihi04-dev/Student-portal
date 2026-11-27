@@ -71,6 +71,7 @@ Faculty -> Department -> Course -> Unit
       ```
    8. `supabase/migrations/0007_enforce_course_department.sql` (makes `department_id` NOT NULL)
    9. `supabase/migrations/0008_verification_hierarchy_lecturers.sql` (verification queries)
+   10. `supabase/migrations/0009_faculty_name_only.sql` (removes faculty codes; name + description only)
 
 
 4. **Create first admin user**

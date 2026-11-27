@@ -8,7 +8,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 
-const emptyForm = { code: '', name: '', description: '' };
+const emptyForm = { name: '', description: '' };
 
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
@@ -41,18 +41,17 @@ export default function AdminFacultiesPage() {
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (row) => {
     setEditing(row);
-    setForm({ code: row.code || '', name: row.name || '', description: row.description || '' });
+    setForm({ name: row.name || '', description: row.description || '' });
     setModalOpen(true);
   };
 
   const save = async (e) => {
     e.preventDefault();
     const payload = {
-      code: form.code.trim(),
       name: form.name.trim(),
       description: form.description.trim() || null,
     };
-    if (!payload.code || !payload.name) return toast.error('Code and name are required.');
+    if (!payload.name) return toast.error('Name is required.');
     setSaving(true);
     try {
       const query = editing
@@ -98,7 +97,7 @@ export default function AdminFacultiesPage() {
         }
       />
 
-      {loading ? <TableSkeleton cols={4} /> : rows.length === 0 ? (
+      {loading ? <TableSkeleton cols={3} /> : rows.length === 0 ? (
         <EmptyState title="No faculties yet" description="Create a faculty before adding departments and courses." actionLabel="Add faculty" onAction={openCreate} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
@@ -106,7 +105,6 @@ export default function AdminFacultiesPage() {
             <table className="min-w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">Description</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
@@ -115,8 +113,7 @@ export default function AdminFacultiesPage() {
               <tbody className="divide-y divide-gray-100">
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="px-4 py-3 font-medium text-gray-900">{row.code}</td>
-                    <td className="px-4 py-3 text-gray-700">{row.name}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900">{row.name}</td>
                     <td className="px-4 py-3 text-gray-500">{row.description || '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
@@ -134,10 +131,6 @@ export default function AdminFacultiesPage() {
 
       <Modal open={modalOpen} title={editing ? 'Edit faculty' : 'Add faculty'} onClose={() => !saving && setModalOpen(false)}>
         <form onSubmit={save} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Code</label>
-            <input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
-          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Name</label>
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
