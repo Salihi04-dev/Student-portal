@@ -21,7 +21,7 @@ export default function StudentUnitsPage() {
     setLoading(true);
     const { data: enroll, error: enrollError } = await supabase
       .from('enrollments')
-      .select('id, course_id, courses(id, code, name)')
+      .select('id, course_id, courses(id, code, name, credits)')
       .eq('student_id', profile.id)
       .maybeSingle();
     if (enrollError) toast.error(enrollError.message);
@@ -77,7 +77,7 @@ export default function StudentUnitsPage() {
 
   return (
     <div>
-      <PageHeader title="My Units" description={enrollment?.courses ? `Units for ${enrollment.courses.code} — ${enrollment.courses.name}` : 'Browse and manage units in your enrolled course.'} />
+      <PageHeader title="My Units" description={enrollment?.courses ? `Units for ${enrollment.courses.code} — ${enrollment.courses.name} (${enrollment.courses.credits ?? 0} credits)` : 'Browse and manage units in your enrolled course.'} />
       {loading ? <TableSkeleton cols={4} /> : !enrollment ? (
         <EmptyState icon={BookOpen} title="Not enrolled yet" description="You are not enrolled in a course. Ask an admin to enroll you before registering for units." />
       ) : units.length === 0 ? (

@@ -1,9 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import {
   BookOpen,
+  Building2,
   GraduationCap,
   LayoutDashboard,
   Megaphone,
+  Network,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -11,6 +14,9 @@ import {
 const adminItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/students', label: 'Students', icon: Users },
+  { to: '/admin/lecturers', label: 'Lecturers', icon: UserCog },
+  { to: '/admin/faculties', label: 'Faculties', icon: Building2 },
+  { to: '/admin/departments', label: 'Departments', icon: Network },
   { to: '/admin/courses', label: 'Courses', icon: GraduationCap },
   { to: '/admin/units', label: 'Units', icon: BookOpen },
   { to: '/admin/announcements', label: 'Announcements', icon: Megaphone },
@@ -23,8 +29,14 @@ const studentItems = [
   { to: '/student/announcements', label: 'Announcements', icon: Megaphone },
 ];
 
+const lecturerItems = [
+  { to: '/lecturer', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/lecturer/students', label: 'My Students', icon: Users },
+  { to: '/lecturer/announcements', label: 'Announcements', icon: Megaphone },
+];
+
 export default function Sidebar({ role, open, onClose }) {
-  const items = role === 'admin' ? adminItems : studentItems;
+  const items = role === 'admin' ? adminItems : role === 'lecturer' ? lecturerItems : studentItems;
   return (
     <>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={onClose} />}
@@ -38,7 +50,7 @@ export default function Sidebar({ role, open, onClose }) {
             <div className="rounded-lg bg-indigo-600 p-1.5 text-white">
               <GraduationCap className="h-5 w-5" />
             </div>
-            <span className="font-semibold text-gray-900">Student Portal</span>
+            <span className="text-sm font-semibold leading-tight text-gray-900">Student Management System</span>
           </div>
           <button type="button" className="rounded p-1 text-gray-400 hover:bg-gray-100 lg:hidden" onClick={onClose}>
             <X className="h-5 w-5" />

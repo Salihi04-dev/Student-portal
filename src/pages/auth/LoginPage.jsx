@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { GraduationCap } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
-import { ROLES } from '../../lib/constants.js';
+import { homePathForRole } from '../../lib/constants.js';
 
 export default function LoginPage() {
   const { session, profile, signIn } = useAuth();
@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   if (session && profile) {
     if (profile.must_change_password) return <Navigate to="/change-password" replace />;
-    return <Navigate to={profile.role === ROLES.ADMIN ? '/admin' : '/student'} replace />;
+    return <Navigate to={homePathForRole(profile.role)} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -39,7 +39,7 @@ export default function LoginPage() {
         navigate(from, { replace: true });
         return;
       }
-      navigate(p?.role === ROLES.ADMIN ? '/admin' : '/student', { replace: true });
+      navigate(homePathForRole(p?.role), { replace: true });
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
     } finally {
@@ -54,7 +54,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white">
             <GraduationCap className="h-7 w-7" />
           </div>
-          <h1 className="text-2xl font-semibold text-gray-900">Student Portal</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">Student Management System</h1>
           <p className="mt-1 text-sm text-gray-500">Sign in to your account</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">

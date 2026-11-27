@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth.js';
 import { supabase } from '../../lib/supabaseClient.js';
+import { homePathForRole } from '../../lib/constants.js';
 
 export default function ChangePasswordPage() {
   const { session, profile, loading, refreshProfile, signOut } = useAuth();
@@ -15,7 +16,7 @@ export default function ChangePasswordPage() {
   if (loading) return null;
   if (!session || !profile) return <Navigate to="/login" replace />;
   if (!profile.must_change_password) {
-    return <Navigate to={profile.role === 'admin' ? '/admin' : '/student'} replace />;
+    return <Navigate to={homePathForRole(profile.role)} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -39,7 +40,7 @@ export default function ChangePasswordPage() {
 
       const nextProfile = await refreshProfile();
       toast.success('Password updated. Welcome!');
-      navigate(nextProfile?.role === 'admin' ? '/admin' : '/student', { replace: true });
+      navigate(homePathForRole(nextProfile?.role), { replace: true });
     } catch (err) {
       setError(err.message || 'Failed to update password.');
     } finally {

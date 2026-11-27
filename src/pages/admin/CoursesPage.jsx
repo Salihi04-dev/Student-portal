@@ -8,7 +8,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 
-const emptyForm = { code: '', name: '', description: '' };
+const emptyForm = { department_id: '', code: '', name: '', credits: 3, description: '' };
 
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
@@ -20,6 +20,7 @@ function friendlyDeleteError(error) {
 
 export default function AdminCoursesPage() {
   const [courses, setCourses] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -30,9 +31,12 @@ export default function AdminCoursesPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('courses').select('*').order('name');
-    if (error) toast.error(error.message);
-    else setCourses(data || []);
+    const [coursesRes, deptRes] = await Promise.all([
+      supabase.from('courses').select('*, departments(id, code, name, faculties(id, code, name))').order('name'),
+      supabase.from('departments').select('id, code, name, faculties(id, code, name)').order('name'),
+    ]);
+    if (coursesRes.error) toast.error(coursesRes.error.message); else setCourses(coursesRes.data || []);
+    if (deptRes.error) toast.error(deptRes.error.message); else setDepartments(deptRes.data || []);
     setLoading(false);
   }, []);
 
@@ -41,18 +45,29 @@ export default function AdminCoursesPage() {
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (course) => {
     setEditing(course);
-    setForm({ code: course.code || '', name: course.name || '', description: course.description || '' });
+    setForm({
+      department_id: course.department_id || '',
+      code: course.code || '',
+      name: course.name || '',
+      credits: course.credits ?? 3,
+      description: course.description || '',
+    });
     setModalOpen(true);
   };
 
   const save = async (e) => {
     e.preventDefault();
+    const credits = Number(form.credits);
     const payload = {
+      department_id: form.department_id,
       code: form.code.trim(),
       name: form.name.trim(),
+      credits,
       description: form.description.trim() || null,
     };
+    if (!payload.department_id) return toast.error('Select a department.');
     if (!payload.code || !payload.name) return toast.error('Code and name are required.');
+    if (!Number.isInteger(credits) || credits < 2) return toast.error('Credits must be a whole number of 2 or more.');
     setSaving(true);
     try {
       const query = editing
@@ -90,16 +105,22 @@ export default function AdminCoursesPage() {
     <div>
       <PageHeader
         title="Courses"
-        description="Manage courses available in the portal."
+        description="Courses belong to a department and carry a credit value of 2 or more."
         action={
-          <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+          <button type="button" onClick={openCreate} disabled={departments.length === 0} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
             <Plus className="h-4 w-4" /> Add course
           </button>
         }
       />
 
-      {loading ? <TableSkeleton cols={4} /> : courses.length === 0 ? (
-        <EmptyState title="No courses yet" description="Create your first course to start enrolling students." actionLabel="Add course" onAction={openCreate} />
+      {departments.length === 0 && !loading && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Every course must belong to a department. Create a faculty and a department first.
+        </div>
+      )}
+
+      {loading ? <TableSkeleton cols={6} /> : courses.length === 0 ? (
+        <EmptyState title="No courses yet" description="Create a department first, then add your first course." actionLabel={departments.length === 0 ? undefined : 'Add course'} onAction={departments.length === 0 ? undefined : openCreate} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -108,6 +129,8 @@ export default function AdminCoursesPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Name</th>
+                  <th className="px-4 py-3 font-medium">Department</th>
+                  <th className="px-4 py-3 font-medium">Credits</th>
                   <th className="px-4 py-3 font-medium">Description</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
@@ -117,6 +140,12 @@ export default function AdminCoursesPage() {
                   <tr key={course.id}>
                     <td className="px-4 py-3 font-medium text-gray-900">{course.code}</td>
                     <td className="px-4 py-3 text-gray-700">{course.name}</td>
+                    <td className="px-4 py-3 text-gray-500">
+                      {course.departments
+                        ? `${course.departments.faculties ? `${course.departments.faculties.code} / ` : ''}${course.departments.code} — ${course.departments.name}`
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">{course.credits ?? '—'}</td>
                     <td className="px-4 py-3 text-gray-500">{course.description || '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
@@ -135,8 +164,26 @@ export default function AdminCoursesPage() {
       <Modal open={modalOpen} title={editing ? 'Edit course' : 'Add course'} onClose={() => !saving && setModalOpen(false)}>
         <form onSubmit={save} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Code</label>
-            <input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
+            <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
+            <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
+              <option value="">Select department</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.faculties ? `${d.faculties.code} / ` : ''}{d.code} — {d.name}
+                </option>
+              ))}
+            </select>
+            {departments.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty and department first.</p>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Code</label>
+              <input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Credits</label>
+              <input type="number" min={2} step={1} value={form.credits} onChange={(e) => setForm({ ...form, credits: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
+            </div>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Name</label>
@@ -148,7 +195,7 @@ export default function AdminCoursesPage() {
           </div>
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => setModalOpen(false)} disabled={saving} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancel</button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
+            <button type="submit" disabled={saving || departments.length === 0} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
           </div>
         </form>
       </Modal>

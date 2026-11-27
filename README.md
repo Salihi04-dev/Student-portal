@@ -1,22 +1,42 @@
-# Student Portal
+# Student Management System
 
-A full-stack Student Portal built with **React + Vite + Tailwind CSS** and **Supabase** (Auth, Postgres, RLS) with **Vercel** serverless functions for privileged admin actions.
+A full-stack Student Management System built with **React + Vite + Tailwind CSS** and **Supabase** (Auth, Postgres, RLS) with **Vercel** serverless functions for privileged admin actions.
+
+## Academic structure
+
+```
+Faculty -> Department -> Course -> Unit
+```
+
+- Every department belongs to a faculty.
+- Every course belongs to a department and carries a credit value of 2 or more.
+- Every unit belongs to a course.
+- Lecturers are assigned to one or more courses and can only see students enrolled in those courses.
 
 ## Features
 
 ### Admin
 - Dashboard: totals, recent enrollments, students-per-course chart
 - Students: add (creates Supabase Auth account), search/filter/paginate, edit, delete
-- Courses/Units: CRUD with delete-blocking rules
+- Lecturers: create accounts with a temporary password and assign one or more courses
+- Faculties/Departments: CRUD with hierarchy enforcement and delete-blocking rules
+- Courses/Units: CRUD with department assignment, course credits, and delete-blocking rules
 - Student detail: enroll/change course, register/remove units, course-change confirmation
 - Announcements: create/edit/delete, target everyone or a course
 
 ### Student
 - Login and forced password change on first login
-- Dashboard with welcome, announcement banner (latest 3 relevant), course and registered units
+- Dashboard with welcome, announcement banner (latest 3 relevant), course (with credits, faculty and department) and registered units
 - Profile: view details, edit only phone/address via RPC
 - Units: register/drop units in enrolled course
 - Announcements: everyone + own course, newest first
+
+### Lecturer
+- Login and forced password change on first login
+- Dashboard with assigned courses, student counts, and recent announcements
+- My Students: students enrolled in assigned courses only
+- Announcements: everyone + assigned courses
+
 
 ## Tech stack
 
@@ -42,6 +62,16 @@ A full-stack Student Portal built with **React + Vite + Tailwind CSS** and **Sup
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_rls.sql`
    4. `supabase/migrations/0004_verification.sql` (verification queries/templates)
+   5. `supabase/migrations/0005_academic_hierarchy.sql` (faculties, departments, course credits, lecturer role/assignments)
+   6. `supabase/migrations/0006_rls_hierarchy_lecturers.sql` (RLS, views, grants)
+   7. Assign every existing course to a department in **Admin → Courses**.
+      Verify there are none left:
+      ```sql
+      select id, code, name from public.courses where department_id is null;
+      ```
+   8. `supabase/migrations/0007_enforce_course_department.sql` (makes `department_id` NOT NULL)
+   9. `supabase/migrations/0008_verification_hierarchy_lecturers.sql` (verification queries)
+
 
 4. **Create first admin user**
    - In Supabase Dashboard: Authentication > Users > Add user. Create user with email/password and confirm email.
@@ -68,9 +98,11 @@ A full-stack Student Portal built with **React + Vite + Tailwind CSS** and **Sup
 
 ## Serverless functions / local API testing
 
-Privileged student account actions use Vercel functions:
+Privileged account actions use Vercel functions:
 - `POST /api/students/create` - admin-only, creates auth user + profile + student, returns temporary password once.
 - `POST /api/students/delete` - admin-only, removes student app data and auth user.
+- `POST /api/lecturers/create` - admin-only, creates a lecturer auth user + profile + course assignments, returns temporary password once.
+- `POST /api/lecturers/delete` - admin-only, removes lecturer assignments, profile, and auth user.
 
 To test locally with Vercel dev:
 ```bash
@@ -90,18 +122,23 @@ npm run seed
 
 Seeded credentials:
 - Admin: `admin@portal.test` / `Password123!` (created as convenience; still follow manual bootstrap for real setup)
+- Lecturer: `lecturer@portal.test` / `Password123!` (assigned to CS101 and DS301)
 - Students: `student01@portal.test` ... `student20@portal.test` / `Password123!`
-- Seeded students have `must_change_password=true`.
+- Seeded students and lecturers have `must_change_password=true`.
 
 ## Database & security notes
 
-- RLS enabled on all tables: `profiles`, `students`, `courses`, `units`, `enrollments`, `registrations`, `announcements`.
+- RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `units`, `enrollments`, `registrations`, `lecturer_courses`, `announcements`.
 - `is_admin()` is `SECURITY DEFINER` with fixed `search_path`.
-- Students can only read their own profile/student/enrollment/registrations; can read courses/units; can read announcements for everyone or own course.
+- `is_lecturer()`, `lecturer_teaches_course()`, and `lecturer_teaches_student()` are `SECURITY DEFINER` with fixed `search_path`.
+- Students can only read their own profile/student/enrollment/registrations; can read faculties/departments/courses/units; can read announcements for everyone or own course.
+- Lecturers can read only their own assignments and only students enrolled in courses they teach; they have no write access to academic data.
 - Student registration inserts are limited to own student_id and units in enrolled course; DB trigger also enforces course match.
 - Student contact edits and must-change-password clearing use security-definer RPCs (`update_my_contact`, `clear_my_must_change_password`).
 - `must_change_password` is a UX gate, not a security boundary. Authorization is enforced by RLS/functions.
 - Enrollment deletion choice (Amendment A): deleting an enrollment row keeps registrations; student becomes unenrolled and cannot add registrations until re-enrolled. Re-enrollment/course change trigger removes registrations outside the new course.
+- Course credits are stored on `courses.credits` (`>= 2`); units do not carry credits.
+- Delete rules: a faculty with departments, a department with courses, a course with units/enrollments, or a unit with registrations cannot be deleted.
 
 ## Build
 
@@ -132,10 +169,13 @@ In Supabase Auth URL Configuration:
 ## Manual QA checklist (summary)
 
 - Admin login, dashboard stats/chart/recent enrollments.
-- Create course/unit; block delete when dependent rows exist.
+- Create faculty -> department -> course (credits >= 2) -> unit; verify hierarchy in tables.
+- Block delete when dependent rows exist (faculty with departments, department with courses, course with units/enrollments, unit with registrations).
 - Add student, copy temp password once, student first-login forced password change.
-- Student sees only own data; cannot access admin routes.
+- Add lecturer, assign courses, copy temp password once, lecturer first-login forced password change.
+- Lecturer sees only students in assigned courses; cannot access admin or student routes.
+- Student sees only own data; cannot access admin or lecturer routes.
 - Student can register/drop only units in enrolled course; duplicate registration blocked.
 - Change course removes old-course registrations after confirm.
 - Announcements target everyone/course; banner shows latest 3 relevant or nothing.
-- Security checks: student cannot read/update other students' data; direct profile column updates blocked by RLS.
+- Security checks: student cannot read/update other students' data; lecturer cannot see unassigned students; direct profile column updates blocked by RLS.

@@ -6,6 +6,9 @@ import TopBar from './TopBar.jsx';
 const titles = {
   '/admin': 'Dashboard',
   '/admin/students': 'Students',
+  '/admin/lecturers': 'Lecturers',
+  '/admin/faculties': 'Faculties',
+  '/admin/departments': 'Departments',
   '/admin/courses': 'Courses',
   '/admin/units': 'Units',
   '/admin/announcements': 'Announcements',

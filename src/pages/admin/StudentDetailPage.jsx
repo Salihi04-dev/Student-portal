@@ -31,7 +31,7 @@ export default function AdminStudentDetailPage() {
     setLoading(true);
     const [profileRes, coursesRes, regRes] = await Promise.all([
       supabase.from('admin_students_overview').select('*').eq('id', id).maybeSingle(),
-      supabase.from('courses').select('id, code, name').order('name'),
+      supabase.from('courses').select('id, code, name, credits, departments(id, code, name, faculties(id, code, name))').order('name'),
       supabase.from('registrations').select('id, created_at, unit_id, units(id, code, name, course_id)').eq('student_id', id).order('created_at', { ascending: false }),
     ]);
 
@@ -163,6 +163,10 @@ export default function AdminStudentDetailPage() {
           {enrolledCourse ? (
             <div className="mt-4 rounded-lg bg-indigo-50 p-4">
               <p className="font-medium text-indigo-900">{enrolledCourse.code} — {enrolledCourse.name}</p>
+              <p className="mt-1 text-sm text-indigo-700">
+                {enrolledCourse.credits ?? student.course_credits ?? 0} credits
+                {student.faculty_code ? ` · ${student.faculty_code} / ${student.department_code}` : ''}
+              </p>
               <p className="mt-1 text-sm text-indigo-700">Enrolled {formatDate(student.enrolled_at)}</p>
             </div>
           ) : (
@@ -205,7 +209,7 @@ export default function AdminStudentDetailPage() {
             <label className="mb-1 block text-sm font-medium text-gray-700">Course</label>
             <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
               <option value="">Select course</option>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name} ({c.credits ?? 0} credits)</option>)}
             </select>
           </div>
           <div className="flex justify-end gap-3">

@@ -1,10 +1,12 @@
 /**
- * Local-only seed script for Student Portal.
+ * Local-only seed script for Student Management System.
  * Run with: node scripts/seed.js
  *
  * Requires in .env.local (or environment):
  *   SUPABASE_URL=https://<project-ref>.supabase.co
  *   SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+ *
+ * Run migrations 0001-0008 before seeding.
  *
  * WARNING: This script creates auth users and data. Use on a development Supabase project.
  * It is idempotent-ish for seeded emails: existing seeded users are reused/skipped.
@@ -79,13 +81,49 @@ async function ensureUser({ email, fullName, role, mustChangePassword }) {
 }
 
 async function main() {
-  console.log('Seeding Student Portal...');
+  console.log('Seeding Student Management System...');
+
+  const facultiesData = [
+    { code: 'FST', name: 'Faculty of Science and Technology', description: 'Computing, mathematics, and applied sciences.' },
+    { code: 'FBA', name: 'Faculty of Business and Administration', description: 'Business, management, and finance.' },
+  ];
+
+  const { data: faculties, error: facultiesError } = await supabase
+    .from('faculties')
+    .upsert(facultiesData, { onConflict: 'code' })
+    .select();
+  if (facultiesError) throw facultiesError;
+  const facultyByCode = Object.fromEntries(faculties.map((f) => [f.code, f]));
+
+  const departmentsData = [
+    { faculty: 'FST', code: 'CS', name: 'Computer Science', description: 'Software, systems, and computing.' },
+    { faculty: 'FST', code: 'DS', name: 'Data Science', description: 'Statistics, analytics, and machine learning.' },
+    { faculty: 'FBA', code: 'BUS', name: 'Business Administration', description: 'Management and entrepreneurship.' },
+  ].map((d) => ({
+    faculty_id: facultyByCode[d.faculty].id,
+    code: d.code,
+    name: d.name,
+    description: d.description,
+  }));
+
+  const { data: departments, error: departmentsError } = await supabase
+    .from('departments')
+    .upsert(departmentsData, { onConflict: 'faculty_id,code' })
+    .select();
+  if (departmentsError) throw departmentsError;
+  const departmentByCode = Object.fromEntries(departments.map((d) => [d.code, d]));
 
   const coursesData = [
-    { code: 'CS101', name: 'Computer Science', description: 'Foundations of computing and software development.' },
-    { code: 'BUS201', name: 'Business Administration', description: 'Management, finance, and entrepreneurship basics.' },
-    { code: 'DS301', name: 'Data Science', description: 'Statistics, data analysis, and machine learning fundamentals.' },
-  ];
+    { code: 'CS101', name: 'Computer Science', department: 'CS', credits: 4, description: 'Foundations of computing and software development.' },
+    { code: 'BUS201', name: 'Business Administration', department: 'BUS', credits: 3, description: 'Management, finance, and entrepreneurship basics.' },
+    { code: 'DS301', name: 'Data Science', department: 'DS', credits: 4, description: 'Statistics, data analysis, and machine learning fundamentals.' },
+  ].map((c) => ({
+    code: c.code,
+    name: c.name,
+    department_id: departmentByCode[c.department].id,
+    credits: c.credits,
+    description: c.description,
+  }));
 
   const { data: courses, error: coursesError } = await supabase.from('courses').upsert(coursesData, { onConflict: 'code' }).select();
   if (coursesError) throw coursesError;
@@ -108,6 +146,14 @@ async function main() {
 
   // Seed admin (convenience for dev; still document manual admin bootstrap).
   await ensureUser({ email: 'admin@portal.test', fullName: 'Portal Admin', role: 'admin', mustChangePassword: false });
+
+  // Seed a lecturer assigned to two courses.
+  const lecturerId = await ensureUser({ email: 'lecturer@portal.test', fullName: 'Portal Lecturer', role: 'lecturer', mustChangePassword: true });
+  const { error: lecturerCoursesError } = await supabase.from('lecturer_courses').upsert([
+    { lecturer_id: lecturerId, course_id: byCode.CS101.id },
+    { lecturer_id: lecturerId, course_id: byCode.DS301.id },
+  ], { onConflict: 'lecturer_id,course_id' });
+  if (lecturerCoursesError) throw lecturerCoursesError;
 
   const courseIds = courses.map((c) => c.id);
   const unitsByCourse = units.reduce((acc, u) => { (acc[u.course_id] ||= []).push(u); return acc; }, {});
@@ -148,7 +194,7 @@ async function main() {
 
   // Announcements
   const announcements = [
-    { title: 'Welcome to the Student Portal', body: 'Please check your dashboard for course and unit updates.', course_id: null },
+    { title: 'Welcome to the Student Management System', body: 'Please check your dashboard for course and unit updates.', course_id: null },
     { title: 'Library Hours', body: 'The library will be open 8am-8pm on weekdays this term.', course_id: null },
     { title: 'CS101 Assignment 1', body: 'Programming Fundamentals assignment 1 is due next Friday.', course_id: byCode.CS101.id },
     { title: 'BUS201 Guest Lecture', body: 'A guest lecture on entrepreneurship will be held on Tuesday.', course_id: byCode.BUS201.id },
@@ -161,8 +207,9 @@ async function main() {
   if (annError) throw annError;
 
   console.log(`Seed complete. Admin: admin@portal.test / ${PASSWORD}`);
+  console.log(`Seed lecturer: lecturer@portal.test / ${PASSWORD} (courses: CS101, DS301)`);
   console.log(`Seeded ${seededStudents.length} students with password: ${PASSWORD}`);
-  console.log('Note: seeded students have must_change_password=true.');
+  console.log('Note: seeded students and lecturers have must_change_password=true.');
 }
 
 main().catch((err) => {
