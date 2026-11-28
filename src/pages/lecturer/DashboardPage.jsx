@@ -13,15 +13,17 @@ export default function LecturerDashboardPage() {
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [membership, setMembership] = useState(null);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
       try {
-        const [courseRes, studentsRes, annRes] = await Promise.all([
+        const [courseRes, studentsRes, annRes, membershipRes] = await Promise.all([
           supabase.from('lecturer_courses').select('course_id, courses(id, code, name, credits)').eq('lecturer_id', profile.id),
           supabase.from('lecturer_students_overview').select('student_id, course_id, course_code, course_name, full_name, email, student_number, enrolled_at'),
           supabase.from('announcements').select('id, title, body, course_id, created_at, courses(code,name)').order('created_at', { ascending: false }).limit(3),
+          supabase.from('lecturer_profiles').select('faculty_id, department_id, faculties(name), departments(code, name)').eq('lecturer_id', profile.id).maybeSingle(),
         ]);
         if (courseRes.error) throw courseRes.error;
         if (studentsRes.error) throw studentsRes.error;
@@ -29,6 +31,7 @@ export default function LecturerDashboardPage() {
         setCourses((courseRes.data || []).map((row) => row.courses).filter(Boolean));
         setStudents(studentsRes.data || []);
         setAnnouncements(annRes.data || []);
+        setMembership(membershipRes.error ? null : membershipRes.data);
       } catch (error) {
         toast.error(error.message || 'Failed to load dashboard.');
       } finally {
@@ -54,6 +57,12 @@ export default function LecturerDashboardPage() {
     <div className="space-y-6">
       <section className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
         <h2 className="text-2xl font-semibold text-gray-900">Welcome, {profile?.full_name?.split(' ')[0] || 'Lecturer'}!</h2>
+        {membership && (
+          <p className="mt-2 text-sm font-medium text-indigo-700">
+            {membership.faculties?.name || 'Faculty'}
+            {membership.departments ? ` · ${membership.departments.code} — ${membership.departments.name}` : ''}
+          </p>
+        )}
         <p className="mt-1 text-sm text-gray-500">You can view students enrolled in the courses assigned to you.</p>
       </section>
 

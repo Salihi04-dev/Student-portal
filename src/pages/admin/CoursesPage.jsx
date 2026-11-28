@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
@@ -8,7 +8,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 
-const emptyForm = { department_id: '', code: '', name: '', credits: 3, description: '' };
+const emptyForm = { faculty_id: '', department_id: '', code: '', name: '', credits: 3, description: '' };
 
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
@@ -21,6 +21,9 @@ function friendlyDeleteError(error) {
 export default function AdminCoursesPage() {
   const [courses, setCourses] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [faculties, setFaculties] = useState([]);
+  const [facultyFilter, setFacultyFilter] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -31,21 +34,40 @@ export default function AdminCoursesPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [coursesRes, deptRes] = await Promise.all([
-      supabase.from('courses').select('*, departments(id, code, name, faculties(id, name))').order('name'),
-      supabase.from('departments').select('id, code, name, faculties(id, name)').order('name'),
+    const [coursesRes, deptRes, facultyRes] = await Promise.all([
+      supabase.from('courses').select('*, departments(id, faculty_id, code, name, faculties(id, name))').order('name'),
+      supabase.from('departments').select('id, faculty_id, code, name, faculties(id, name)').order('name'),
+      supabase.from('faculties').select('id, name').order('name'),
     ]);
     if (coursesRes.error) toast.error(coursesRes.error.message); else setCourses(coursesRes.data || []);
     if (deptRes.error) toast.error(deptRes.error.message); else setDepartments(deptRes.data || []);
+    if (facultyRes.error) toast.error(facultyRes.error.message); else setFaculties(facultyRes.data || []);
     setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
+  const formDepartments = useMemo(
+    () => departments.filter((department) => department.faculty_id === form.faculty_id),
+    [departments, form.faculty_id],
+  );
+
+  const filterDepartments = useMemo(
+    () => departments.filter((department) => !facultyFilter || department.faculty_id === facultyFilter),
+    [departments, facultyFilter],
+  );
+
+  const visibleCourses = useMemo(() => courses.filter((course) => {
+    if (facultyFilter && course.departments?.faculty_id !== facultyFilter) return false;
+    if (departmentFilter && course.department_id !== departmentFilter) return false;
+    return true;
+  }), [courses, facultyFilter, departmentFilter]);
+
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (course) => {
     setEditing(course);
     setForm({
+      faculty_id: course.departments?.faculty_id || course.departments?.faculties?.id || '',
       department_id: course.department_id || '',
       code: course.code || '',
       name: course.name || '',
@@ -53,6 +75,15 @@ export default function AdminCoursesPage() {
       description: course.description || '',
     });
     setModalOpen(true);
+  };
+
+  const handleFacultyChange = (facultyId) => {
+    setForm((prev) => ({ ...prev, faculty_id: facultyId, department_id: '' }));
+  };
+
+  const handleFacultyFilter = (facultyId) => {
+    setFacultyFilter(facultyId);
+    setDepartmentFilter('');
   };
 
   const save = async (e) => {
@@ -65,6 +96,7 @@ export default function AdminCoursesPage() {
       credits,
       description: form.description.trim() || null,
     };
+    if (!form.faculty_id) return toast.error('Select a faculty.');
     if (!payload.department_id) return toast.error('Select a department.');
     if (!payload.code || !payload.name) return toast.error('Code and name are required.');
     if (!Number.isInteger(credits) || credits < 2) return toast.error('Credits must be a whole number of 2 or more.');
@@ -113,6 +145,27 @@ export default function AdminCoursesPage() {
         }
       />
 
+      <div className="mb-4 grid gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2">
+        <select
+          value={facultyFilter}
+          onChange={(e) => handleFacultyFilter(e.target.value)}
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+        >
+          <option value="">All faculties</option>
+          {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+        </select>
+        <select
+          value={departmentFilter}
+          onChange={(e) => setDepartmentFilter(e.target.value)}
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+        >
+          <option value="">All departments</option>
+          {filterDepartments.map((department) => (
+            <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
+          ))}
+        </select>
+      </div>
+
       {departments.length === 0 && !loading && (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Every course must belong to a department. Create a faculty and a department first.
@@ -136,7 +189,7 @@ export default function AdminCoursesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {courses.map((course) => (
+                {visibleCourses.map((course) => (
                   <tr key={course.id}>
                     <td className="px-4 py-3 font-medium text-gray-900">{course.code}</td>
                     <td className="px-4 py-3 text-gray-700">{course.name}</td>
@@ -163,17 +216,25 @@ export default function AdminCoursesPage() {
 
       <Modal open={modalOpen} title={editing ? 'Edit course' : 'Add course'} onClose={() => !saving && setModalOpen(false)}>
         <form onSubmit={save} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
-            <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
-              <option value="">Select department</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.faculties ? `${d.faculties.name} / ` : ''}{d.code} — {d.name}
-                </option>
-              ))}
-            </select>
-            {departments.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty and department first.</p>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+              <select value={form.faculty_id} onChange={(e) => handleFacultyChange(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
+                <option value="">Select faculty</option>
+                {faculties.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+              {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty first.</p>}
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
+              <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50" required disabled={!form.faculty_id}>
+                <option value="">{form.faculty_id ? 'Select department' : 'Select faculty first'}</option>
+                {formDepartments.map((d) => (
+                  <option key={d.id} value={d.id}>{d.code} — {d.name}</option>
+                ))}
+              </select>
+              {form.faculty_id && formDepartments.length === 0 && <p className="mt-1 text-xs text-red-600">This faculty has no departments yet.</p>}
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

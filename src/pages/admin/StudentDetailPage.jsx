@@ -22,6 +22,8 @@ export default function AdminStudentDetailPage() {
   const [enrollModal, setEnrollModal] = useState(false);
   const [registerModal, setRegisterModal] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [enrollFacultyId, setEnrollFacultyId] = useState('');
+  const [enrollDepartmentId, setEnrollDepartmentId] = useState('');
   const [selectedUnitId, setSelectedUnitId] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmCourse, setConfirmCourse] = useState(false);
@@ -35,7 +37,7 @@ export default function AdminStudentDetailPage() {
     setLoading(true);
     const [profileRes, coursesRes, regRes] = await Promise.all([
       supabase.from('admin_students_overview').select('*').eq('id', id).maybeSingle(),
-      supabase.from('courses').select('id, code, name, credits, departments(id, code, name, faculties(id, name))').order('name'),
+      supabase.from('courses').select('id, code, name, credits, departments(id, faculty_id, code, name, faculties(id, name))').order('name'),
       supabase.from('registrations').select('id, created_at, unit_id, units(id, code, name, course_id)').eq('student_id', id).order('created_at', { ascending: false }),
     ]);
 
@@ -65,9 +67,52 @@ export default function AdminStudentDetailPage() {
     return courseUnits.filter((u) => !registeredIds.has(u.id));
   }, [courseUnits, registrations]);
 
+  const enrollFaculties = useMemo(() => {
+    const map = new Map();
+    courses.forEach((course) => {
+      const faculty = course.departments?.faculties;
+      if (faculty) map.set(faculty.id, faculty);
+    });
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [courses]);
+
+  const enrollDepartments = useMemo(() => {
+    const map = new Map();
+    courses.forEach((course) => {
+      const department = course.departments;
+      if (department) map.set(department.id, department);
+    });
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [courses]);
+
+  const filteredEnrollDepartments = useMemo(
+    () => enrollDepartments.filter((department) => !enrollFacultyId || department.faculty_id === enrollFacultyId),
+    [enrollDepartments, enrollFacultyId],
+  );
+
+  const filteredEnrollCourses = useMemo(() => courses.filter((course) => {
+    if (enrollFacultyId && course.departments?.faculty_id !== enrollFacultyId) return false;
+    if (enrollDepartmentId && course.department_id !== enrollDepartmentId) return false;
+    return true;
+  }), [courses, enrollFacultyId, enrollDepartmentId]);
+
   const openEnroll = () => {
+    const course = courses.find((item) => item.id === student?.course_id);
     setSelectedCourseId(student?.course_id || '');
+    setEnrollFacultyId(course?.departments?.faculty_id || '');
+    setEnrollDepartmentId(course?.department_id || '');
     setEnrollModal(true);
+  };
+
+  const handleEnrollFaculty = (facultyId) => {
+    setEnrollFacultyId(facultyId);
+    setEnrollDepartmentId('');
+    setSelectedCourseId('');
+  };
+
+  const handleEnrollDepartment = (departmentId) => {
+    setEnrollDepartmentId(departmentId);
+    setSelectedCourseId('');
   };
 
   const requestCourseSave = () => {
@@ -242,10 +287,36 @@ export default function AdminStudentDetailPage() {
       <Modal open={enrollModal} title={student.course_id ? 'Change course' : 'Enroll in course'} onClose={() => !saving && setEnrollModal(false)}>
         <div className="space-y-4">
           <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+            <select value={enrollFacultyId} onChange={(e) => handleEnrollFaculty(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <option value="">Select faculty</option>
+              {enrollFaculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
+            <select
+              value={enrollDepartmentId}
+              onChange={(e) => handleEnrollDepartment(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
+              disabled={!enrollFacultyId}
+            >
+              <option value="">{enrollFacultyId ? 'Select department' : 'Select faculty first'}</option>
+              {filteredEnrollDepartments.map((department) => (
+                <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Course</label>
-            <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-              <option value="">Select course</option>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name} ({c.credits ?? 0} credits)</option>)}
+            <select
+              value={selectedCourseId}
+              onChange={(e) => setSelectedCourseId(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
+              disabled={!enrollDepartmentId}
+            >
+              <option value="">{enrollDepartmentId ? 'Select course' : 'Select department first'}</option>
+              {filteredEnrollCourses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name} ({c.credits ?? 0} credits)</option>)}
             </select>
           </div>
           <div className="flex justify-end gap-3">

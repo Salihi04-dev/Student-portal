@@ -11,14 +11,14 @@ Faculty -> Department -> Course -> Unit
 - Every department belongs to a faculty.
 - Every course belongs to a department and carries a credit value of 2 or more.
 - Every unit belongs to a course.
-- Lecturers are assigned to one or more courses and can only see students enrolled in those courses.
+- Lecturers belong to a faculty and department, and are assigned one or more courses within that department. They can only see students enrolled in the courses they teach.
 
 ## Features
 
 ### Admin
 - Dashboard: totals, recent enrollments, students-per-course chart
 - Students: add (creates Supabase Auth account), search/filter/paginate, edit, delete
-- Lecturers: create accounts with a temporary password and assign one or more courses
+- Lecturers: create accounts with a temporary password, choose faculty → department → courses, and filter the list by faculty/department
 - Faculties/Departments: CRUD with hierarchy enforcement and delete-blocking rules
 - Courses/Units: CRUD with department assignment, course credits, and delete-blocking rules
 - Student detail: enroll/change course, register/remove units, course-change confirmation
@@ -72,6 +72,7 @@ Faculty -> Department -> Course -> Unit
    8. `supabase/migrations/0007_enforce_course_department.sql` (makes `department_id` NOT NULL)
    9. `supabase/migrations/0008_verification_hierarchy_lecturers.sql` (verification queries)
    10. `supabase/migrations/0009_faculty_name_only.sql` (removes faculty codes; name + description only)
+   11. `supabase/migrations/0010_lecturer_faculty_department.sql` (lecturer faculty/department membership; backfills existing lecturers)
 
 
 4. **Create first admin user**
@@ -123,13 +124,13 @@ npm run seed
 
 Seeded credentials:
 - Admin: `admin@portal.test` / `Password123!` (created as convenience; still follow manual bootstrap for real setup)
-- Lecturer: `lecturer@portal.test` / `Password123!` (assigned to CS101 and DS301)
+- Lecturer: `lecturer@portal.test` / `Password123!` (Computer Science department, assigned to CS101)
 - Students: `student01@portal.test` ... `student20@portal.test` / `Password123!`
 - Seeded students and lecturers have `must_change_password=true`.
 
 ## Database & security notes
 
-- RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `units`, `enrollments`, `registrations`, `lecturer_courses`, `announcements`.
+- RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `units`, `enrollments`, `registrations`, `lecturer_courses`, `lecturer_profiles`, `announcements`.
 - `is_admin()` is `SECURITY DEFINER` with fixed `search_path`.
 - `is_lecturer()`, `lecturer_teaches_course()`, and `lecturer_teaches_student()` are `SECURITY DEFINER` with fixed `search_path`.
 - Students can only read their own profile/student/enrollment/registrations; can read faculties/departments/courses/units; can read announcements for everyone or own course.
@@ -173,7 +174,8 @@ In Supabase Auth URL Configuration:
 - Create faculty -> department -> course (credits >= 2) -> unit; verify hierarchy in tables.
 - Block delete when dependent rows exist (faculty with departments, department with courses, course with units/enrollments, unit with registrations).
 - Add student, copy temp password once, student first-login forced password change.
-- Add lecturer, assign courses, copy temp password once, lecturer first-login forced password change.
+- Add lecturer, choose faculty → department → courses, copy temp password once, lecturer first-login forced password change.
+- Verify faculty/department/course selects cascade on Courses, Units, Students, Student Details, Announcements, and Lecturers.
 - Lecturer sees only students in assigned courses; cannot access admin or student routes.
 - Student sees only own data; cannot access admin or lecturer routes.
 - Student can register/drop only units in enrolled course; duplicate registration blocked.

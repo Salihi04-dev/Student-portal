@@ -22,6 +22,8 @@ export default function AdminStudentsPage() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [facultyFilter, setFacultyFilter] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -40,7 +42,10 @@ export default function AdminStudentsPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const loadCourses = useCallback(async () => {
-    const { data, error } = await supabase.from('courses').select('id, code, name').order('name');
+    const { data, error } = await supabase
+      .from('courses')
+      .select('id, code, name, department_id, departments(id, faculty_id, code, name, faculties(id, name))')
+      .order('name');
     if (error) toast.error(error.message); else setCourses(data || []);
   }, []);
 
@@ -58,6 +63,8 @@ export default function AdminStudentsPage() {
       const q = `%${debouncedSearch.trim()}%`;
       query = query.or(`full_name.ilike.${q},email.ilike.${q}`);
     }
+    if (facultyFilter) query = query.eq('faculty_id', facultyFilter);
+    if (departmentFilter) query = query.eq('department_id', departmentFilter);
     if (courseFilter) query = query.eq('course_id', courseFilter);
 
     const { data, error, count } = await query;
@@ -67,11 +74,11 @@ export default function AdminStudentsPage() {
       setTotal(count || 0);
     }
     setLoading(false);
-  }, [page, debouncedSearch, courseFilter]);
+  }, [page, debouncedSearch, facultyFilter, departmentFilter, courseFilter]);
 
   useEffect(() => { loadCourses(); }, [loadCourses]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); }, [debouncedSearch, courseFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, facultyFilter, departmentFilter, courseFilter]);
 
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (row) => {
@@ -193,7 +200,47 @@ export default function AdminStudentsPage() {
     }
   };
 
-  const courseOptions = useMemo(() => courses.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` })), [courses]);
+  const faculties = useMemo(() => {
+    const map = new Map();
+    courses.forEach((course) => {
+      const faculty = course.departments?.faculties;
+      if (faculty) map.set(faculty.id, faculty);
+    });
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [courses]);
+
+  const departments = useMemo(() => {
+    const map = new Map();
+    courses.forEach((course) => {
+      const department = course.departments;
+      if (department) map.set(department.id, department);
+    });
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [courses]);
+
+  const filteredDepartments = useMemo(
+    () => departments.filter((department) => !facultyFilter || department.faculty_id === facultyFilter),
+    [departments, facultyFilter],
+  );
+
+  const courseOptions = useMemo(() => courses
+    .filter((course) => {
+      if (facultyFilter && course.departments?.faculty_id !== facultyFilter) return false;
+      if (departmentFilter && course.department_id !== departmentFilter) return false;
+      return true;
+    })
+    .map((course) => ({ value: course.id, label: `${course.code} — ${course.name}` })), [courses, facultyFilter, departmentFilter]);
+
+  const handleFacultyFilter = (facultyId) => {
+    setFacultyFilter(facultyId);
+    setDepartmentFilter('');
+    setCourseFilter('');
+  };
+
+  const handleDepartmentFilter = (departmentId) => {
+    setDepartmentFilter(departmentId);
+    setCourseFilter('');
+  };
 
   return (
     <div>
@@ -207,8 +254,18 @@ export default function AdminStudentsPage() {
         }
       />
 
-      <div className="mb-4 grid gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2">
+      <div className="mb-4 grid gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or email" className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+        <select value={facultyFilter} onChange={(e) => handleFacultyFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+          <option value="">All faculties</option>
+          {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+        </select>
+        <select value={departmentFilter} onChange={(e) => handleDepartmentFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+          <option value="">All departments</option>
+          {filteredDepartments.map((department) => (
+            <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
+          ))}
+        </select>
         <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
           <option value="">All courses</option>
           {courseOptions.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}

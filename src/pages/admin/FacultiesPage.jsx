@@ -13,7 +13,7 @@ const emptyForm = { name: '', description: '' };
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
   if (/foreign key|violat/i.test(msg)) {
-    return 'Cannot delete this faculty because it has departments. Remove or move those departments first.';
+    return 'Cannot delete this faculty because it has departments or lecturers. Remove or move them first.';
   }
   return msg || 'Failed to delete faculty.';
 }

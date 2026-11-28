@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
@@ -11,12 +11,14 @@ import StatusBadge from '../../components/common/StatusBadge.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 import { formatDate } from '../../lib/formatters.js';
 
-const emptyForm = { title: '', body: '', course_id: '' };
+const emptyForm = { title: '', body: '', faculty_id: '', department_id: '', course_id: '' };
 
 export default function AdminAnnouncementsPage() {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [faculties, setFaculties] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -27,22 +29,62 @@ export default function AdminAnnouncementsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [annRes, courseRes] = await Promise.all([
-      supabase.from('announcements').select('*, courses(id, code, name)').order('created_at', { ascending: false }),
-      supabase.from('courses').select('id, code, name').order('name'),
+    const [annRes, courseRes, facultyRes, departmentRes] = await Promise.all([
+      supabase.from('announcements').select('*, courses(id, code, name, department_id)').order('created_at', { ascending: false }),
+      supabase.from('courses').select('id, code, name, department_id, departments(id, faculty_id, code, name, faculties(id, name))').order('name'),
+      supabase.from('faculties').select('id, name').order('name'),
+      supabase.from('departments').select('id, faculty_id, code, name').order('name'),
     ]);
     if (annRes.error) toast.error(annRes.error.message); else setItems(annRes.data || []);
     if (courseRes.error) toast.error(courseRes.error.message); else setCourses(courseRes.data || []);
+    if (facultyRes.error) toast.error(facultyRes.error.message); else setFaculties(facultyRes.data || []);
+    if (departmentRes.error) toast.error(departmentRes.error.message); else setDepartments(departmentRes.data || []);
     setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
+  const formDepartments = useMemo(
+    () => departments.filter((department) => department.faculty_id === form.faculty_id),
+    [departments, form.faculty_id],
+  );
+
+  const formCourses = useMemo(() => courses.filter((course) => {
+    if (form.faculty_id && course.departments?.faculty_id !== form.faculty_id) return false;
+    if (form.department_id && course.department_id !== form.department_id) return false;
+    return true;
+  }), [courses, form.faculty_id, form.department_id]);
+
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (item) => {
+    const departmentId = item.courses?.department_id || '';
+    const facultyId = departments.find((department) => department.id === departmentId)?.faculty_id || '';
     setEditing(item);
-    setForm({ title: item.title || '', body: item.body || '', course_id: item.course_id || '' });
+    setForm({
+      title: item.title || '',
+      body: item.body || '',
+      faculty_id: facultyId,
+      department_id: departmentId,
+      course_id: item.course_id || '',
+    });
     setModalOpen(true);
+  };
+
+  const handleFacultyChange = (facultyId) => {
+    setForm((prev) => ({
+      ...prev,
+      faculty_id: facultyId,
+      department_id: '',
+      course_id: '',
+    }));
+  };
+
+  const handleDepartmentChange = (departmentId) => {
+    setForm((prev) => ({
+      ...prev,
+      department_id: departmentId,
+      course_id: '',
+    }));
   };
 
   const save = async (e) => {
@@ -130,12 +172,36 @@ export default function AdminAnnouncementsPage() {
             <label className="mb-1 block text-sm font-medium text-gray-700">Title</label>
             <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required />
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+              <select value={form.faculty_id} onChange={(e) => handleFacultyChange(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                <option value="">Everyone</option>
+                {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
+              <select
+                value={form.department_id}
+                onChange={(e) => handleDepartmentChange(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
+                disabled={!form.faculty_id}
+              >
+                <option value="">{form.faculty_id ? 'All departments' : 'Select faculty first'}</option>
+                {formDepartments.map((department) => (
+                  <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Target</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Target course</label>
             <select value={form.course_id} onChange={(e) => setForm({ ...form, course_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
               <option value="">Everyone</option>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
+              {formCourses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
             </select>
+            <p className="mt-1 text-xs text-gray-500">Leave as “Everyone” to send to all students.</p>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Message</label>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
@@ -13,7 +13,7 @@ const emptyForm = { faculty_id: '', code: '', name: '', description: '' };
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
   if (/foreign key|violat/i.test(msg)) {
-    return 'Cannot delete this department because it has courses. Remove or move those courses first.';
+    return 'Cannot delete this department because it has courses or lecturers. Remove or move them first.';
   }
   return msg || 'Failed to delete department.';
 }
@@ -21,6 +21,7 @@ function friendlyDeleteError(error) {
 export default function AdminDepartmentsPage() {
   const [rows, setRows] = useState([]);
   const [faculties, setFaculties] = useState([]);
+  const [facultyFilter, setFacultyFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -41,6 +42,11 @@ export default function AdminDepartmentsPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const filteredRows = useMemo(
+    () => rows.filter((row) => !facultyFilter || row.faculty_id === facultyFilter),
+    [rows, facultyFilter],
+  );
 
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (row) => {
@@ -109,6 +115,13 @@ export default function AdminDepartmentsPage() {
         }
       />
 
+      <div className="mb-4 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+        <select value={facultyFilter} onChange={(e) => setFacultyFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:max-w-sm">
+          <option value="">All faculties</option>
+          {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+        </select>
+      </div>
+
       {loading ? <TableSkeleton cols={4} /> : rows.length === 0 ? (
         <EmptyState
           title="No departments yet"
@@ -116,6 +129,8 @@ export default function AdminDepartmentsPage() {
           actionLabel={faculties.length === 0 ? undefined : 'Add department'}
           onAction={faculties.length === 0 ? undefined : openCreate}
         />
+      ) : filteredRows.length === 0 ? (
+        <EmptyState title="No departments found" description="This faculty has no departments yet." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -129,7 +144,7 @@ export default function AdminDepartmentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {rows.map((row) => (
+                {filteredRows.map((row) => (
                   <tr key={row.id}>
                     <td className="px-4 py-3 font-medium text-gray-900">{row.code}</td>
                     <td className="px-4 py-3 text-gray-700">{row.name}</td>

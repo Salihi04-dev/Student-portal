@@ -6,7 +6,7 @@
  *   SUPABASE_URL=https://<project-ref>.supabase.co
  *   SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
  *
- * Run migrations 0001-0008 before seeding.
+ * Run migrations 0001-0010 before seeding.
  *
  * WARNING: This script creates auth users and data. Use on a development Supabase project.
  * It is idempotent-ish for seeded emails: existing seeded users are reused/skipped.
@@ -147,11 +147,17 @@ async function main() {
   // Seed admin (convenience for dev; still document manual admin bootstrap).
   await ensureUser({ email: 'admin@portal.test', fullName: 'Portal Admin', role: 'admin', mustChangePassword: false });
 
-  // Seed a lecturer assigned to two courses.
+  // Seed a lecturer in the Computer Science department, teaching CS101.
   const lecturerId = await ensureUser({ email: 'lecturer@portal.test', fullName: 'Portal Lecturer', role: 'lecturer', mustChangePassword: true });
+  const { error: lecturerProfileError } = await supabase.from('lecturer_profiles').upsert({
+    lecturer_id: lecturerId,
+    faculty_id: facultyByName['Faculty of Science and Technology'].id,
+    department_id: departmentByCode.CS.id,
+  }, { onConflict: 'lecturer_id' });
+  if (lecturerProfileError) throw lecturerProfileError;
+
   const { error: lecturerCoursesError } = await supabase.from('lecturer_courses').upsert([
     { lecturer_id: lecturerId, course_id: byCode.CS101.id },
-    { lecturer_id: lecturerId, course_id: byCode.DS301.id },
   ], { onConflict: 'lecturer_id,course_id' });
   if (lecturerCoursesError) throw lecturerCoursesError;
 
@@ -207,7 +213,7 @@ async function main() {
   if (annError) throw annError;
 
   console.log(`Seed complete. Admin: admin@portal.test / ${PASSWORD}`);
-  console.log(`Seed lecturer: lecturer@portal.test / ${PASSWORD} (courses: CS101, DS301)`);
+  console.log(`Seed lecturer: lecturer@portal.test / ${PASSWORD} (department: CS, course: CS101)`);
   console.log(`Seeded ${seededStudents.length} students with password: ${PASSWORD}`);
   console.log('Note: seeded students and lecturers have must_change_password=true.');
 }
