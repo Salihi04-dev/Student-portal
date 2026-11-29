@@ -16,13 +16,17 @@ import AdminFacultiesPage from '../pages/admin/FacultiesPage.jsx';
 import AdminDepartmentsPage from '../pages/admin/DepartmentsPage.jsx';
 import AdminCoursesPage from '../pages/admin/CoursesPage.jsx';
 import AdminUnitsPage from '../pages/admin/UnitsPage.jsx';
+import AdminResultsPage from '../pages/admin/ResultsPage.jsx';
 import AdminAnnouncementsPage from '../pages/admin/AnnouncementsPage.jsx';
 import StudentDashboardPage from '../pages/student/DashboardPage.jsx';
 import StudentProfilePage from '../pages/student/ProfilePage.jsx';
 import StudentUnitsPage from '../pages/student/UnitsPage.jsx';
+import StudentResultsPage from '../pages/student/ResultsPage.jsx';
+import StudentFeesPage from '../pages/student/FeesPage.jsx';
 import StudentAnnouncementsPage from '../pages/student/AnnouncementsPage.jsx';
 import LecturerDashboardPage from '../pages/lecturer/DashboardPage.jsx';
 import LecturerStudentsPage from '../pages/lecturer/StudentsPage.jsx';
+import LecturerResultsPage from '../pages/lecturer/ResultsPage.jsx';
 import LecturerAnnouncementsPage from '../pages/lecturer/AnnouncementsPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 
@@ -53,6 +57,7 @@ export default function AppRouter() {
             <Route path="departments" element={<AdminDepartmentsPage />} />
             <Route path="courses" element={<AdminCoursesPage />} />
             <Route path="units" element={<AdminUnitsPage />} />
+            <Route path="results" element={<AdminResultsPage />} />
             <Route path="announcements" element={<AdminAnnouncementsPage />} />
           </Route>
         </Route>
@@ -62,6 +67,8 @@ export default function AppRouter() {
             <Route index element={<StudentDashboardPage />} />
             <Route path="profile" element={<StudentProfilePage />} />
             <Route path="units" element={<StudentUnitsPage />} />
+            <Route path="results" element={<StudentResultsPage />} />
+            <Route path="fees" element={<StudentFeesPage />} />
             <Route path="announcements" element={<StudentAnnouncementsPage />} />
           </Route>
         </Route>
@@ -70,6 +77,7 @@ export default function AppRouter() {
           <Route path="/lecturer" element={<LecturerLayout />}>
             <Route index element={<LecturerDashboardPage />} />
             <Route path="students" element={<LecturerStudentsPage />} />
+            <Route path="results" element={<LecturerResultsPage />} />
             <Route path="announcements" element={<LecturerAnnouncementsPage />} />
           </Route>
         </Route>

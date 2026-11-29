@@ -7,6 +7,8 @@ const titles = {
   '/student': 'Dashboard',
   '/student/profile': 'Profile',
   '/student/units': 'My Units',
+  '/student/results': 'Results',
+  '/student/fees': 'Fees',
   '/student/announcements': 'Announcements',
 };
 

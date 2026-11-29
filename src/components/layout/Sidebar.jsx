@@ -2,12 +2,15 @@ import { NavLink } from 'react-router-dom';
 import {
   BookOpen,
   Building2,
+  ClipboardList,
   GraduationCap,
   LayoutDashboard,
   Megaphone,
   Network,
+  StickyNote,
   UserCog,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 
@@ -18,6 +21,7 @@ const adminItems = [
   { to: '/admin/faculties', label: 'Faculties', icon: Building2 },
   { to: '/admin/departments', label: 'Departments', icon: Network },
   { to: '/admin/courses', label: 'Courses', icon: GraduationCap },
+  { to: '/admin/results', label: 'Results', icon: ClipboardList },
   { to: '/admin/announcements', label: 'Announcements', icon: Megaphone },
 ];
 
@@ -25,13 +29,16 @@ const studentItems = [
   { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/student/profile', label: 'Profile', icon: Users },
   { to: '/student/units', label: 'Units', icon: BookOpen },
+  { to: '/student/results', label: 'Results', icon: ClipboardList },
+  { to: '/student/fees', label: 'Fees', icon: Wallet },
   { to: '/student/announcements', label: 'Announcements', icon: Megaphone },
 ];
 
 const lecturerItems = [
   { to: '/lecturer', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/lecturer/students', label: 'My Students', icon: Users },
-  { to: '/lecturer/announcements', label: 'Announcements', icon: Megaphone },
+  { to: '/lecturer/results', label: 'Results', icon: ClipboardList },
+  { to: '/lecturer/announcements', label: 'Internal Memos', icon: StickyNote },
 ];
 
 export default function Sidebar({ role, open, onClose }) {

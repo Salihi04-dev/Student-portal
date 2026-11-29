@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Megaphone } from 'lucide-react';
+import { StickyNote } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
@@ -17,7 +17,7 @@ export default function LecturerAnnouncementsPage() {
       setLoading(true);
       const { data, error } = await supabase
         .from('announcements')
-        .select('id, title, body, course_id, created_at, courses(code,name)')
+        .select('*, courses(code,name)')
         .order('created_at', { ascending: false });
       if (error) toast.error(error.message);
       else setRows(data || []);
@@ -28,19 +28,22 @@ export default function LecturerAnnouncementsPage() {
 
   return (
     <div>
-      <PageHeader title="Announcements" description="Announcements for everyone and for the courses you teach." />
+      <PageHeader title="Internal Memos" description="Notices from school management for lecturers." />
       {loading ? <TableSkeleton cols={2} /> : rows.length === 0 ? (
-        <EmptyState icon={Megaphone} title="No announcements" description="There are no announcements for you right now." />
+        <EmptyState icon={StickyNote} title="No internal memos" description="There are no memos for lecturers right now." />
       ) : (
         <div className="space-y-4">
-          {rows.map((a) => (
-            <article key={a.id} className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+          {rows.map((memo) => (
+            <article key={memo.id} className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">{a.title}</h2>
-                <StatusBadge status={a.course_id ? 'course' : 'everyone'} label={a.course_id ? a.courses?.code || 'Course' : 'Everyone'} />
+                <h2 className="text-lg font-semibold text-gray-900">{memo.title}</h2>
+                <StatusBadge
+                  status={memo.audience === 'lecturers' ? 'lecturers' : 'everyone'}
+                  label={memo.audience === 'lecturers' ? 'Internal memo' : 'Everyone'}
+                />
               </div>
-              <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{a.body}</p>
-              <p className="mt-3 text-xs text-gray-400">{formatDate(a.created_at)}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{memo.body}</p>
+              <p className="mt-3 text-xs text-gray-400">{formatDate(memo.created_at)}</p>
             </article>
           ))}
         </div>

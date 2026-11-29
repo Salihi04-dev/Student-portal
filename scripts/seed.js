@@ -6,7 +6,7 @@
  *   SUPABASE_URL=https://<project-ref>.supabase.co
  *   SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
  *
- * Run migrations 0001-0010 before seeding.
+ * Run migrations 0001-0011 before seeding.
  *
  * WARNING: This script creates auth users and data. Use on a development Supabase project.
  * It is idempotent-ish for seeded emails: existing seeded users are reused/skipped.
@@ -145,7 +145,7 @@ async function main() {
   if (unitsError) throw unitsError;
 
   // Seed admin (convenience for dev; still document manual admin bootstrap).
-  await ensureUser({ email: 'admin@portal.test', fullName: 'Portal Admin', role: 'admin', mustChangePassword: false });
+  const adminId = await ensureUser({ email: 'admin@portal.test', fullName: 'Portal Admin', role: 'admin', mustChangePassword: false });
 
   // Seed a lecturer in the Computer Science department, teaching CS101.
   const lecturerId = await ensureUser({ email: 'lecturer@portal.test', fullName: 'Portal Lecturer', role: 'lecturer', mustChangePassword: true });
@@ -195,16 +195,48 @@ async function main() {
       if (regError) throw regError;
     }
 
-    seededStudents.push({ email, fullName, courseId });
+    seededStudents.push({ id: userId, email, fullName, courseId });
   }
 
-  // Announcements
+  // Sample published results across two semesters so the GPA/CGPA screens have data.
+  const firstSemesterScores = [78, 65, 54, 47, 41, 88, 72, 61, 50, 44, 39, 83, 69, 58, 46, 91, 75, 63, 52, 40];
+  const secondSemesterScores = [82, 70, 59, 52, 45, 90, 74, 66, 55, 48, 42, 86, 71, 62, 51, 93, 77, 68, 56, 43];
+  const resultsData = seededStudents.flatMap((student, index) => ([
+    {
+      student_id: student.id,
+      course_id: student.courseId,
+      session: '2025/2026',
+      semester: 'First',
+      score: firstSemesterScores[index % firstSemesterScores.length],
+      published: true,
+      created_by: adminId,
+    },
+    {
+      student_id: student.id,
+      course_id: student.courseId,
+      session: '2025/2026',
+      semester: 'Second',
+      score: secondSemesterScores[index % secondSemesterScores.length],
+      published: true,
+      created_by: adminId,
+    },
+  ]));
+
+  const { error: resultsError } = await supabase
+    .from('results')
+    .upsert(resultsData, { onConflict: 'student_id,course_id,session,semester' });
+  if (resultsError) {
+    console.warn(`Results seed skipped: ${resultsError.message}`);
+  }
+
+  // Announcements and lecturer internal memos
   const announcements = [
-    { title: 'Welcome to the Student Management System', body: 'Please check your dashboard for course and unit updates.', course_id: null },
-    { title: 'Library Hours', body: 'The library will be open 8am-8pm on weekdays this term.', course_id: null },
-    { title: 'CS101 Assignment 1', body: 'Programming Fundamentals assignment 1 is due next Friday.', course_id: byCode.CS101.id },
-    { title: 'BUS201 Guest Lecture', body: 'A guest lecture on entrepreneurship will be held on Tuesday.', course_id: byCode.BUS201.id },
-    { title: 'DS301 Lab Setup', body: 'Install Python and Jupyter before the first lab session.', course_id: byCode.DS301.id },
+    { title: 'Welcome to the Student Management System', body: 'Please check your dashboard for course and unit updates.', audience: 'everyone', course_id: null },
+    { title: 'Library Hours', body: 'The library will be open 8am-8pm on weekdays this term.', audience: 'everyone', course_id: null },
+    { title: 'Lecturer briefing: moderation window', body: 'Please submit draft results before the moderation window closes on Friday.', audience: 'lecturers', course_id: null },
+    { title: 'CS101 Assignment 1', body: 'Programming Fundamentals assignment 1 is due next Friday.', audience: 'students', course_id: byCode.CS101.id },
+    { title: 'BUS201 Guest Lecture', body: 'A guest lecture on entrepreneurship will be held on Tuesday.', audience: 'students', course_id: byCode.BUS201.id },
+    { title: 'DS301 Lab Setup', body: 'Install Python and Jupyter before the first lab session.', audience: 'students', course_id: byCode.DS301.id },
   ];
 
   // Avoid duplicate announcement spam on repeated runs: delete seeded titles created by seed (simple heuristic).
@@ -215,6 +247,7 @@ async function main() {
   console.log(`Seed complete. Admin: admin@portal.test / ${PASSWORD}`);
   console.log(`Seed lecturer: lecturer@portal.test / ${PASSWORD} (department: CS, course: CS101)`);
   console.log(`Seeded ${seededStudents.length} students with password: ${PASSWORD}`);
+  console.log(`Seeded ${resultsData.length} published results (2025/2026 First and Second semesters).`);
   console.log('Note: seeded students and lecturers have must_change_password=true.');
 }
 

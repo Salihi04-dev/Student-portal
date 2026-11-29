@@ -13,7 +13,7 @@ const emptyForm = { faculty_id: '', department_id: '', code: '', name: '', credi
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
   if (/foreign key|violat/i.test(msg)) {
-    return 'Cannot delete this course because it has units or enrolled students. Remove or reassign them first.';
+    return 'Cannot delete this course because it has units, enrolled students, or results. Remove or reassign them first.';
   }
   return msg || 'Failed to delete course.';
 }
@@ -264,7 +264,7 @@ export default function AdminCoursesPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete course"
-        message={`Delete "${deleteTarget?.name}"? This is blocked if the course has units or enrolled students.`}
+        message={`Delete "${deleteTarget?.name}"? This is blocked if the course has units, enrolled students, or results.`}
         confirmLabel="Delete"
         danger
         loading={deleting}

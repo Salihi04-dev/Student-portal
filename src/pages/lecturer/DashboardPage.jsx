@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { BookOpen, GraduationCap, Megaphone, Users } from 'lucide-react';
+import { BookOpen, ClipboardList, GraduationCap, StickyNote, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { CardSkeleton, TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
+import StatusBadge from '../../components/common/StatusBadge.jsx';
 import { formatDate } from '../../lib/formatters.js';
 
 export default function LecturerDashboardPage() {
@@ -12,26 +13,29 @@ export default function LecturerDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
+  const [memos, setMemos] = useState([]);
   const [membership, setMembership] = useState(null);
+  const [results, setResults] = useState([]);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
       try {
-        const [courseRes, studentsRes, annRes, membershipRes] = await Promise.all([
+        const [courseRes, studentsRes, memoRes, membershipRes, resultsRes] = await Promise.all([
           supabase.from('lecturer_courses').select('course_id, courses(id, code, name, credits)').eq('lecturer_id', profile.id),
           supabase.from('lecturer_students_overview').select('student_id, course_id, course_code, course_name, full_name, email, student_number, enrolled_at'),
-          supabase.from('announcements').select('id, title, body, course_id, created_at, courses(code,name)').order('created_at', { ascending: false }).limit(3),
+          supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(3),
           supabase.from('lecturer_profiles').select('faculty_id, department_id, faculties(name), departments(code, name)').eq('lecturer_id', profile.id).maybeSingle(),
+          supabase.from('results').select('id, published'),
         ]);
         if (courseRes.error) throw courseRes.error;
         if (studentsRes.error) throw studentsRes.error;
-        if (annRes.error) throw annRes.error;
+        if (memoRes.error) throw memoRes.error;
         setCourses((courseRes.data || []).map((row) => row.courses).filter(Boolean));
         setStudents(studentsRes.data || []);
-        setAnnouncements(annRes.data || []);
+        setMemos(memoRes.data || []);
         setMembership(membershipRes.error ? null : membershipRes.data);
+        setResults(resultsRes.error ? [] : (resultsRes.data || []));
       } catch (error) {
         toast.error(error.message || 'Failed to load dashboard.');
       } finally {
@@ -47,10 +51,25 @@ export default function LecturerDashboardPage() {
     return [...map.values()];
   }, [students]);
 
+  const studentsByCourse = useMemo(() => {
+    const map = new Map();
+    for (const row of students) map.set(row.course_id, (map.get(row.course_id) || 0) + 1);
+    return map;
+  }, [students]);
+
+  const publishedResults = results.filter((row) => row.published).length;
+
   const stats = [
     { label: 'Assigned courses', value: courses.length, icon: GraduationCap },
     { label: 'Students', value: uniqueStudents.length, icon: Users },
-    { label: 'Course registrations', value: students.length, icon: BookOpen },
+    { label: 'Results entered', value: results.length, icon: ClipboardList },
+    { label: 'Published results', value: publishedResults, icon: BookOpen },
+  ];
+
+  const quickActions = [
+    { to: '/lecturer/students', label: 'My Students', icon: Users },
+    { to: '/lecturer/results', label: 'Enter Results', icon: ClipboardList },
+    { to: '/lecturer/announcements', label: 'Internal Memos', icon: StickyNote },
   ];
 
   return (
@@ -63,11 +82,25 @@ export default function LecturerDashboardPage() {
             {membership.departments ? ` · ${membership.departments.code} — ${membership.departments.name}` : ''}
           </p>
         )}
-        <p className="mt-1 text-sm text-gray-500">You can view students enrolled in the courses assigned to you.</p>
+        <p className="mt-1 text-sm text-gray-500">You can view students and enter results for the courses assigned to you.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {quickActions.map(({ to, label, icon }) => {
+            const Icon = icon;
+            return (
+              <Link
+                key={to}
+                to={to}
+                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              >
+                <Icon className="h-4 w-4" /> {label}
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {loading ? [1, 2, 3].map((i) => <CardSkeleton key={i} />) : stats.map(({ label, value, icon }) => {
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {loading ? [1, 2, 3, 4].map((i) => <CardSkeleton key={i} />) : stats.map(({ label, value, icon }) => {
           const Icon = icon;
           return (
             <div key={label} className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -90,9 +123,19 @@ export default function LecturerDashboardPage() {
             {loading ? <TableSkeleton rows={3} cols={1} /> : courses.length === 0 ? (
               <p className="text-sm text-gray-500">No courses assigned yet. Contact an administrator.</p>
             ) : courses.map((course) => (
-              <div key={course.id} className="rounded-lg border border-gray-100 px-3 py-2 text-sm">
-                <span className="font-medium text-gray-900">{course.code}</span> <span className="text-gray-600">— {course.name}</span>
-                <span className="ml-2 text-xs text-gray-400">{course.credits ?? 0} credits</span>
+              <div key={course.id} className="rounded-lg border border-gray-100 px-3 py-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-medium text-gray-900">{course.code}</span> <span className="text-gray-600">— {course.name}</span>
+                    <p className="mt-1 text-xs text-gray-400">
+                      {course.credits ?? 0} credits · {studentsByCourse.get(course.id) || 0} student{studentsByCourse.get(course.id) === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                  <div className="flex gap-3 text-xs font-medium">
+                    <Link to="/lecturer/students" className="text-indigo-700 hover:text-indigo-800">Students</Link>
+                    <Link to="/lecturer/results" className="text-indigo-700 hover:text-indigo-800">Results</Link>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -100,17 +143,23 @@ export default function LecturerDashboardPage() {
 
         <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-gray-900"><Megaphone className="h-5 w-5 text-indigo-600" /><h3 className="text-lg font-semibold">Announcements</h3></div>
+            <div className="flex items-center gap-2 text-gray-900"><StickyNote className="h-5 w-5 text-indigo-600" /><h3 className="text-lg font-semibold">Internal Memos</h3></div>
             <Link to="/lecturer/announcements" className="text-sm font-medium text-indigo-700 hover:text-indigo-800">View all</Link>
           </div>
           <div className="space-y-3">
-            {loading ? <TableSkeleton rows={3} cols={1} /> : announcements.length === 0 ? (
-              <p className="text-sm text-gray-500">No announcements yet.</p>
-            ) : announcements.map((a) => (
-              <div key={a.id} className="rounded-lg border border-gray-100 p-3">
-                <p className="font-medium text-gray-900">{a.title}</p>
-                <p className="mt-1 text-sm text-gray-600">{a.body.length > 140 ? `${a.body.slice(0, 140)}…` : a.body}</p>
-                <p className="mt-2 text-xs text-gray-400">{formatDate(a.created_at)}</p>
+            {loading ? <TableSkeleton rows={3} cols={1} /> : memos.length === 0 ? (
+              <p className="text-sm text-gray-500">No internal memos yet.</p>
+            ) : memos.map((memo) => (
+              <div key={memo.id} className="rounded-lg border border-gray-100 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-gray-900">{memo.title}</p>
+                  <StatusBadge
+                    status={memo.audience === 'lecturers' ? 'lecturers' : 'everyone'}
+                    label={memo.audience === 'lecturers' ? 'Internal memo' : 'Everyone'}
+                  />
+                </div>
+                <p className="mt-1 text-sm text-gray-600">{memo.body.length > 140 ? `${memo.body.slice(0, 140)}…` : memo.body}</p>
+                <p className="mt-2 text-xs text-gray-400">{formatDate(memo.created_at)}</p>
               </div>
             ))}
           </div>

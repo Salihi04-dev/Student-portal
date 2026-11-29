@@ -6,7 +6,8 @@ import TopBar from './TopBar.jsx';
 const titles = {
   '/lecturer': 'Dashboard',
   '/lecturer/students': 'My Students',
-  '/lecturer/announcements': 'Announcements',
+  '/lecturer/results': 'Results',
+  '/lecturer/announcements': 'Internal Memos',
 };
 
 export default function LecturerLayout() {

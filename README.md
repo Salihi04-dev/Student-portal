@@ -22,20 +22,24 @@ Faculty -> Department -> Course -> Unit
 - Faculties/Departments: CRUD with hierarchy enforcement and delete-blocking rules
 - Courses/Units: CRUD with department assignment, course credits, and delete-blocking rules
 - Student detail: enroll/change course, register/remove units, course-change confirmation
-- Announcements: create/edit/delete, target everyone or a course
+- Results: oversight of all course results, edit scores, publish/unpublish, delete
+- Announcements: create/edit/delete, target everyone, students (optionally a course), or lecturers (internal memos)
 
 ### Student
 - Login and forced password change on first login
 - Dashboard with welcome, announcement banner (latest 3 relevant), course (with credits, faculty and department) and registered units
 - Profile: view details, edit only phone/address via RPC
 - Units: register/drop units in enrolled course
+- Results: published results grouped by session/semester, semester GPA and overall CGPA on a 5.0 scale
+- Fees: frontend-only mock invoices and receipts with a silent Pay Now button (no payment processing)
 - Announcements: everyone + own course, newest first
 
 ### Lecturer
 - Login and forced password change on first login
-- Dashboard with assigned courses, student counts, and recent announcements
+- Dashboard with faculty/department, assigned courses, student counts, results summary, quick actions, and recent internal memos
 - My Students: students enrolled in assigned courses only
-- Announcements: everyone + assigned courses
+- Results: enter and save draft scores for students in assigned courses (admin publishes)
+- Internal Memos: notices from school management (everyone notices + lecturer-only memos)
 
 
 ## Tech stack
@@ -73,6 +77,7 @@ Faculty -> Department -> Course -> Unit
    9. `supabase/migrations/0008_verification_hierarchy_lecturers.sql` (verification queries)
    10. `supabase/migrations/0009_faculty_name_only.sql` (removes faculty codes; name + description only)
    11. `supabase/migrations/0010_lecturer_faculty_department.sql` (lecturer faculty/department membership; backfills existing lecturers)
+   12. `supabase/migrations/0011_results_and_internal_memos.sql` (results with 5-point GPA support, announcement audiences/internal memos, `results_overview` view)
 
 
 4. **Create first admin user**
@@ -127,20 +132,23 @@ Seeded credentials:
 - Lecturer: `lecturer@portal.test` / `Password123!` (Computer Science department, assigned to CS101)
 - Students: `student01@portal.test` ... `student20@portal.test` / `Password123!`
 - Seeded students and lecturers have `must_change_password=true`.
+- Seeded results: 40 published rows (2025/2026 First and Second semesters) plus one lecturer internal memo.
 
 ## Database & security notes
 
-- RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `units`, `enrollments`, `registrations`, `lecturer_courses`, `lecturer_profiles`, `announcements`.
+- RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `units`, `enrollments`, `registrations`, `lecturer_courses`, `lecturer_profiles`, `results`, `announcements`.
 - `is_admin()` is `SECURITY DEFINER` with fixed `search_path`.
 - `is_lecturer()`, `lecturer_teaches_course()`, and `lecturer_teaches_student()` are `SECURITY DEFINER` with fixed `search_path`.
 - Students can only read their own profile/student/enrollment/registrations; can read faculties/departments/courses/units; can read announcements for everyone or own course.
 - Lecturers can read only their own assignments and only students enrolled in courses they teach; they have no write access to academic data.
+- Results: admins have full access; lecturers can read/enter drafts for their assigned courses only; students can read only their own published results. A trigger forces lecturer saves to `published = false`, and published results are locked for lecturers.
+- Announcement audiences: `everyone` (students + lecturers), `students` (optionally a course), `lecturers` (internal memos). Course targeting is only used for student announcements.
 - Student registration inserts are limited to own student_id and units in enrolled course; DB trigger also enforces course match.
 - Student contact edits and must-change-password clearing use security-definer RPCs (`update_my_contact`, `clear_my_must_change_password`).
 - `must_change_password` is a UX gate, not a security boundary. Authorization is enforced by RLS/functions.
 - Enrollment deletion choice (Amendment A): deleting an enrollment row keeps registrations; student becomes unenrolled and cannot add registrations until re-enrolled. Re-enrollment/course change trigger removes registrations outside the new course.
 - Course credits are stored on `courses.credits` (`>= 2`); units do not carry credits.
-- Delete rules: a faculty with departments, a department with courses, a course with units/enrollments, or a unit with registrations cannot be deleted.
+- Delete rules: a faculty with departments, a department with courses, a course with units/enrollments/results, or a unit with registrations cannot be deleted.
 
 ## Build
 
@@ -180,5 +188,8 @@ In Supabase Auth URL Configuration:
 - Student sees only own data; cannot access admin or lecturer routes.
 - Student can register/drop only units in enrolled course; duplicate registration blocked.
 - Change course removes old-course registrations after confirm.
-- Announcements target everyone/course; banner shows latest 3 relevant or nothing.
-- Security checks: student cannot read/update other students' data; lecturer cannot see unassigned students; direct profile column updates blocked by RLS.
+- Announcements target everyone, students, or lecturers; student banner shows latest 3 relevant or nothing; lecturers see internal memos only.
+- Lecturer enters draft results for an assigned course/session/semester; admin edits/publishes; student sees only published results with GPA/CGPA.
+- Verify GPA math: quality points = grade point × course credits; GPA = quality points ÷ credits; CGPA aggregates all semesters.
+- Fees page shows mock invoices, receipt modal, and a Pay Now button with no action.
+- Security checks: student cannot read/update other students' data; lecturer cannot see unassigned students or unpublish results; direct profile column updates blocked by RLS.

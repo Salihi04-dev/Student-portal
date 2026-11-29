@@ -11,6 +11,7 @@ const titles = {
   '/admin/departments': 'Departments',
   '/admin/courses': 'Courses',
   '/admin/units': 'Units',
+  '/admin/results': 'Results',
   '/admin/announcements': 'Announcements',
 };
 
