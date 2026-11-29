@@ -149,7 +149,7 @@ export default function AdminCoursesPage() {
         <select
           value={facultyFilter}
           onChange={(e) => handleFacultyFilter(e.target.value)}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
         >
           <option value="">All colleges</option>
           {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
@@ -157,7 +157,7 @@ export default function AdminCoursesPage() {
         <select
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
         >
           <option value="">All departments</option>
           {filterDepartments.map((department) => (

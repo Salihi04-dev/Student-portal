@@ -174,15 +174,15 @@ export default function AdminResultsPage() {
             className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm"
           />
         </div>
-        <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+        <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
           <option value="">All courses</option>
           {courses.map((course) => <option key={course.id} value={course.id}>{course.code} — {course.name}</option>)}
         </select>
-        <select value={sessionFilter} onChange={(e) => setSessionFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+        <select value={sessionFilter} onChange={(e) => setSessionFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
           <option value="">All sessions</option>
           {sessions.map((session) => <option key={session} value={session}>{session}</option>)}
         </select>
-        <select value={semesterFilter} onChange={(e) => setSemesterFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+        <select value={semesterFilter} onChange={(e) => setSemesterFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
           <option value="">All semesters</option>
           {SEMESTERS.map((semester) => <option key={semester} value={semester}>{semester}</option>)}
         </select>

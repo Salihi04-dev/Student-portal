@@ -18,11 +18,11 @@ export default function TopBar({ title, onMenu }) {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <button type="button" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden" onClick={onMenu}>
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
+        <h1 className="truncate text-lg font-semibold text-gray-900">{title}</h1>
       </div>
       <div className="flex items-center gap-3">
         <div className="hidden text-right sm:block">

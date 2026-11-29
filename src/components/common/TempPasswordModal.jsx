@@ -19,9 +19,9 @@ export default function TempPasswordModal({ open, title = 'Temporary password', 
       <div className="mt-4 rounded-lg bg-gray-50 p-4 text-sm">
         <p><span className="font-medium text-gray-700">Name:</span> {data?.name}</p>
         <p><span className="font-medium text-gray-700">Email:</span> {data?.email}</p>
-        <p className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 font-mono text-sm text-gray-900">
-          <span>{data?.password}</span>
-          <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded-md text-indigo-600 hover:text-indigo-700">
+        <p className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 font-mono text-sm text-gray-900">
+          <span className="min-w-0 break-all">{data?.password}</span>
+          <button type="button" onClick={copy} className="inline-flex shrink-0 items-center gap-1 rounded-md text-indigo-600 hover:text-indigo-700">
             <Copy className="h-4 w-4" />Copy
           </button>
         </p>
