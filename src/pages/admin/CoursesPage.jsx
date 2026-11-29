@@ -96,7 +96,7 @@ export default function AdminCoursesPage() {
       credits,
       description: form.description.trim() || null,
     };
-    if (!form.faculty_id) return toast.error('Select a faculty.');
+    if (!form.faculty_id) return toast.error('Select a college.');
     if (!payload.department_id) return toast.error('Select a department.');
     if (!payload.code || !payload.name) return toast.error('Code and name are required.');
     if (!Number.isInteger(credits) || credits < 2) return toast.error('Credits must be a whole number of 2 or more.');
@@ -151,7 +151,7 @@ export default function AdminCoursesPage() {
           onChange={(e) => handleFacultyFilter(e.target.value)}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
         >
-          <option value="">All faculties</option>
+          <option value="">All colleges</option>
           {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
         </select>
         <select
@@ -168,7 +168,7 @@ export default function AdminCoursesPage() {
 
       {departments.length === 0 && !loading && (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Every course must belong to a department. Create a faculty and a department first.
+          Every course must belong to a department. Create a college and a department first.
         </div>
       )}
 
@@ -218,22 +218,22 @@ export default function AdminCoursesPage() {
         <form onSubmit={save} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
               <select value={form.faculty_id} onChange={(e) => handleFacultyChange(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
-                <option value="">Select faculty</option>
+                <option value="">Select college</option>
                 {faculties.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
-              {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty first.</p>}
+              {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a college first.</p>}
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
               <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50" required disabled={!form.faculty_id}>
-                <option value="">{form.faculty_id ? 'Select department' : 'Select faculty first'}</option>
+                <option value="">{form.faculty_id ? 'Select department' : 'Select college first'}</option>
                 {formDepartments.map((d) => (
                   <option key={d.id} value={d.id}>{d.code} — {d.name}</option>
                 ))}
               </select>
-              {form.faculty_id && formDepartments.length === 0 && <p className="mt-1 text-xs text-red-600">This faculty has no departments yet.</p>}
+              {form.faculty_id && formDepartments.length === 0 && <p className="mt-1 text-xs text-red-600">This college has no departments yet.</p>}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

@@ -13,12 +13,12 @@ const emptyForm = { name: '', description: '' };
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
   if (/foreign key|violat/i.test(msg)) {
-    return 'Cannot delete this faculty because it has departments or lecturers. Remove or move them first.';
+    return 'Cannot delete this college because it has departments or lecturers. Remove or move them first.';
   }
-  return msg || 'Failed to delete faculty.';
+  return msg || 'Failed to delete college.';
 }
 
-export default function AdminFacultiesPage() {
+export default function AdminCollegesPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -59,11 +59,11 @@ export default function AdminFacultiesPage() {
         : supabase.from('faculties').insert(payload);
       const { error } = await query;
       if (error) throw error;
-      toast.success(editing ? 'Faculty updated' : 'Faculty created');
+      toast.success(editing ? 'College updated' : 'College created');
       setModalOpen(false);
       load();
     } catch (error) {
-      toast.error(error.message || 'Failed to save faculty.');
+      toast.error(error.message || 'Failed to save college.');
     } finally {
       setSaving(false);
     }
@@ -75,7 +75,7 @@ export default function AdminFacultiesPage() {
     try {
       const { error } = await supabase.from('faculties').delete().eq('id', deleteTarget.id);
       if (error) throw error;
-      toast.success('Faculty deleted');
+      toast.success('College deleted');
       setDeleteTarget(null);
       load();
     } catch (error) {
@@ -88,17 +88,17 @@ export default function AdminFacultiesPage() {
   return (
     <div>
       <PageHeader
-        title="Faculties"
-        description="Top level of the academic structure. Faculties contain departments."
+        title="Colleges"
+        description="Top level of the academic structure. Colleges contain departments."
         action={
           <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-            <Plus className="h-4 w-4" /> Add faculty
+            <Plus className="h-4 w-4" /> Add college
           </button>
         }
       />
 
       {loading ? <TableSkeleton cols={3} /> : rows.length === 0 ? (
-        <EmptyState title="No faculties yet" description="Create a faculty before adding departments and courses." actionLabel="Add faculty" onAction={openCreate} />
+        <EmptyState title="No colleges yet" description="Create a college before adding departments and courses." actionLabel="Add college" onAction={openCreate} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -129,7 +129,7 @@ export default function AdminFacultiesPage() {
         </div>
       )}
 
-      <Modal open={modalOpen} title={editing ? 'Edit faculty' : 'Add faculty'} onClose={() => !saving && setModalOpen(false)}>
+      <Modal open={modalOpen} title={editing ? 'Edit college' : 'Add college'} onClose={() => !saving && setModalOpen(false)}>
         <form onSubmit={save} className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Name</label>
@@ -148,8 +148,8 @@ export default function AdminFacultiesPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete faculty"
-        message={`Delete "${deleteTarget?.name}"? This is blocked if the faculty has departments.`}
+        title="Delete college"
+        message={`Delete "${deleteTarget?.name}"? This is blocked if the college has departments.`}
         confirmLabel="Delete"
         danger
         loading={deleting}

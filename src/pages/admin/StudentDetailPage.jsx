@@ -37,7 +37,7 @@ export default function AdminStudentDetailPage() {
     setLoading(true);
     const [profileRes, coursesRes, regRes] = await Promise.all([
       supabase.from('admin_students_overview').select('*').eq('id', id).maybeSingle(),
-      supabase.from('courses').select('id, code, name, credits, departments(id, faculty_id, code, name, faculties(id, name))').order('name'),
+      supabase.from('courses').select('id, department_id, code, name, credits, departments(id, faculty_id, code, name, faculties(id, name))').order('name'),
       supabase.from('registrations').select('id, created_at, unit_id, units(id, code, name, course_id)').eq('student_id', id).order('created_at', { ascending: false }),
     ]);
 
@@ -287,9 +287,9 @@ export default function AdminStudentDetailPage() {
       <Modal open={enrollModal} title={student.course_id ? 'Change course' : 'Enroll in course'} onClose={() => !saving && setEnrollModal(false)}>
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
             <select value={enrollFacultyId} onChange={(e) => handleEnrollFaculty(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-              <option value="">Select faculty</option>
+              <option value="">Select college</option>
               {enrollFaculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
             </select>
           </div>
@@ -301,7 +301,7 @@ export default function AdminStudentDetailPage() {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
               disabled={!enrollFacultyId}
             >
-              <option value="">{enrollFacultyId ? 'Select department' : 'Select faculty first'}</option>
+              <option value="">{enrollFacultyId ? 'Select department' : 'Select college first'}</option>
               {filteredEnrollDepartments.map((department) => (
                 <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
               ))}

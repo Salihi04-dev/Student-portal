@@ -45,7 +45,7 @@ export default async function handler(req, res) {
 
   if (!fullName) return json(res, 400, { error: 'Full name is required.' });
   if (!isEmail(email)) return json(res, 400, { error: 'A valid email is required.' });
-  if (!facultyId) return json(res, 400, { error: 'Faculty is required.' });
+  if (!facultyId) return json(res, 400, { error: 'College is required.' });
   if (!departmentId) return json(res, 400, { error: 'Department is required.' });
 
   const tempPassword = generateTempPassword();
@@ -71,7 +71,7 @@ export default async function handler(req, res) {
       return json(res, 400, { error: 'The selected department does not exist.' });
     }
     if (department.faculty_id !== facultyId) {
-      return json(res, 400, { error: 'The selected department does not belong to the selected faculty.' });
+      return json(res, 400, { error: 'The selected department does not belong to the selected college.' });
     }
 
     if (courseIds.length > 0) {

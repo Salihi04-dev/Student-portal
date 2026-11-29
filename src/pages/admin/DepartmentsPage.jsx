@@ -68,7 +68,7 @@ export default function AdminDepartmentsPage() {
       name: form.name.trim(),
       description: form.description.trim() || null,
     };
-    if (!payload.faculty_id) return toast.error('Select a faculty.');
+    if (!payload.faculty_id) return toast.error('Select a college.');
     if (!payload.code || !payload.name) return toast.error('Code and name are required.');
     setSaving(true);
     try {
@@ -107,7 +107,7 @@ export default function AdminDepartmentsPage() {
     <div>
       <PageHeader
         title="Departments"
-        description="Departments belong to a faculty and contain courses."
+        description="Departments belong to a college and contain courses."
         action={
           <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
             <Plus className="h-4 w-4" /> Add department
@@ -117,7 +117,7 @@ export default function AdminDepartmentsPage() {
 
       <div className="mb-4 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
         <select value={facultyFilter} onChange={(e) => setFacultyFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:max-w-sm">
-          <option value="">All faculties</option>
+          <option value="">All colleges</option>
           {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
         </select>
       </div>
@@ -125,12 +125,12 @@ export default function AdminDepartmentsPage() {
       {loading ? <TableSkeleton cols={4} /> : rows.length === 0 ? (
         <EmptyState
           title="No departments yet"
-          description={faculties.length === 0 ? 'Create a faculty first, then add departments.' : 'Create a department to start adding courses.'}
+          description={faculties.length === 0 ? 'Create a college first, then add departments.' : 'Create a department to start adding courses.'}
           actionLabel={faculties.length === 0 ? undefined : 'Add department'}
           onAction={faculties.length === 0 ? undefined : openCreate}
         />
       ) : filteredRows.length === 0 ? (
-        <EmptyState title="No departments found" description="This faculty has no departments yet." />
+        <EmptyState title="No departments found" description="This college has no departments yet." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -139,7 +139,7 @@ export default function AdminDepartmentsPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Code</th>
                   <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Faculty</th>
+                  <th className="px-4 py-3 font-medium">College</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
               </thead>
@@ -166,12 +166,12 @@ export default function AdminDepartmentsPage() {
       <Modal open={modalOpen} title={editing ? 'Edit department' : 'Add department'} onClose={() => !saving && setModalOpen(false)}>
         <form onSubmit={save} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
             <select value={form.faculty_id} onChange={(e) => setForm({ ...form, faculty_id: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
-              <option value="">Select faculty</option>
+              <option value="">Select college</option>
               {faculties.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
-            {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty before adding a department.</p>}
+            {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a college before adding a department.</p>}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Code</label>

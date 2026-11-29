@@ -3,9 +3,9 @@ import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabaseClient.js';
 
 /**
- * Loads the Faculty -> Department -> Course tree once and exposes helpers for
+ * Loads the College -> Department -> Course tree once and exposes helpers for
  * cascading selects. Keeping this in one place makes every admin form filter
- * departments by faculty and courses by department consistently.
+ * departments by college and courses by department consistently.
  */
 export default function useAcademicHierarchy() {
   const [faculties, setFaculties] = useState([]);

@@ -224,9 +224,9 @@ export default function AdminAnnouncementsPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
                   <select value={form.faculty_id} onChange={(e) => handleFacultyChange(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-                    <option value="">All faculties</option>
+                    <option value="">All colleges</option>
                     {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
                   </select>
                 </div>
@@ -238,7 +238,7 @@ export default function AdminAnnouncementsPage() {
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
                     disabled={!form.faculty_id}
                   >
-                    <option value="">{form.faculty_id ? 'All departments' : 'Select faculty first'}</option>
+                    <option value="">{form.faculty_id ? 'All departments' : 'Select college first'}</option>
                     {formDepartments.map((department) => (
                       <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
                     ))}

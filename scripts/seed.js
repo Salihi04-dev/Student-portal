@@ -84,8 +84,8 @@ async function main() {
   console.log('Seeding Student Management System...');
 
   const facultiesData = [
-    { name: 'Faculty of Science and Technology', description: 'Computing, mathematics, and applied sciences.' },
-    { name: 'Faculty of Business and Administration', description: 'Business, management, and finance.' },
+    { name: 'College of Science and Technology', description: 'Computing, mathematics, and applied sciences.' },
+    { name: 'College of Business and Administration', description: 'Business, management, and finance.' },
   ];
 
   const { data: faculties, error: facultiesError } = await supabase
@@ -96,9 +96,9 @@ async function main() {
   const facultyByName = Object.fromEntries(faculties.map((f) => [f.name, f]));
 
   const departmentsData = [
-    { faculty: 'Faculty of Science and Technology', code: 'CS', name: 'Computer Science', description: 'Software, systems, and computing.' },
-    { faculty: 'Faculty of Science and Technology', code: 'DS', name: 'Data Science', description: 'Statistics, analytics, and machine learning.' },
-    { faculty: 'Faculty of Business and Administration', code: 'BUS', name: 'Business Administration', description: 'Management and entrepreneurship.' },
+    { faculty: 'College of Science and Technology', code: 'CS', name: 'Computer Science', description: 'Software, systems, and computing.' },
+    { faculty: 'College of Science and Technology', code: 'DS', name: 'Data Science', description: 'Statistics, analytics, and machine learning.' },
+    { faculty: 'College of Business and Administration', code: 'BUS', name: 'Business Administration', description: 'Management and entrepreneurship.' },
   ].map((d) => ({
     faculty_id: facultyByName[d.faculty].id,
     code: d.code,
@@ -151,7 +151,7 @@ async function main() {
   const lecturerId = await ensureUser({ email: 'lecturer@portal.test', fullName: 'Portal Lecturer', role: 'lecturer', mustChangePassword: true });
   const { error: lecturerProfileError } = await supabase.from('lecturer_profiles').upsert({
     lecturer_id: lecturerId,
-    faculty_id: facultyByName['Faculty of Science and Technology'].id,
+    faculty_id: facultyByName['College of Science and Technology'].id,
     department_id: departmentByCode.CS.id,
   }, { onConflict: 'lecturer_id' });
   if (lecturerProfileError) throw lecturerProfileError;

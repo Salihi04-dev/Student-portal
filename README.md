@@ -5,21 +5,23 @@ A full-stack Student Management System built with **React + Vite + Tailwind CSS*
 ## Academic structure
 
 ```
-Faculty -> Department -> Course -> Unit
+College -> Department -> Course -> Unit
 ```
 
-- Every department belongs to a faculty.
+- Every department belongs to a college.
 - Every course belongs to a department and carries a credit value of 2 or more.
 - Every unit belongs to a course.
-- Lecturers belong to a faculty and department, and are assigned one or more courses within that department. They can only see students enrolled in the courses they teach.
+- Lecturers belong to a college and department, and are assigned one or more courses within that department. They can only see students enrolled in the courses they teach.
+
+> **Terminology:** the UI uses **College** throughout. The underlying database table is still `public.faculties` (and columns such as `faculty_id`) for backward compatibility with earlier migrations.
 
 ## Features
 
 ### Admin
 - Dashboard: totals, recent enrollments, students-per-course chart
 - Students: add (creates Supabase Auth account), search/filter/paginate, edit, delete
-- Lecturers: create accounts with a temporary password, choose faculty → department → courses, and filter the list by faculty/department
-- Faculties/Departments: CRUD with hierarchy enforcement and delete-blocking rules
+- Lecturers: create accounts with a temporary password, choose college → department → courses, and filter the list by college/department
+- Colleges/Departments: CRUD with hierarchy enforcement and delete-blocking rules
 - Courses/Units: CRUD with department assignment, course credits, and delete-blocking rules
 - Student detail: enroll/change course, register/remove units, course-change confirmation
 - Results: oversight of all course results, edit scores, publish/unpublish, delete
@@ -27,7 +29,7 @@ Faculty -> Department -> Course -> Unit
 
 ### Student
 - Login and forced password change on first login
-- Dashboard with welcome, announcement banner (latest 3 relevant), course (with credits, faculty and department) and registered units
+- Dashboard with welcome, announcement banner (latest 3 relevant), course (with credits, college and department) and registered units
 - Profile: view details, edit only phone/address via RPC
 - Units: register/drop units in enrolled course
 - Results: published results grouped by session/semester, semester GPA and overall CGPA on a 5.0 scale
@@ -36,7 +38,7 @@ Faculty -> Department -> Course -> Unit
 
 ### Lecturer
 - Login and forced password change on first login
-- Dashboard with faculty/department, assigned courses, student counts, results summary, quick actions, and recent internal memos
+- Dashboard with college/department, assigned courses, student counts, results summary, quick actions, and recent internal memos
 - My Students: students enrolled in assigned courses only
 - Results: enter and save draft scores for students in assigned courses (admin publishes)
 - Internal Memos: notices from school management (everyone notices + lecturer-only memos)
@@ -66,7 +68,7 @@ Faculty -> Department -> Course -> Unit
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_rls.sql`
    4. `supabase/migrations/0004_verification.sql` (verification queries/templates)
-   5. `supabase/migrations/0005_academic_hierarchy.sql` (faculties, departments, course credits, lecturer role/assignments)
+   5. `supabase/migrations/0005_academic_hierarchy.sql` (colleges stored in `faculties`, departments, course credits, lecturer role/assignments)
    6. `supabase/migrations/0006_rls_hierarchy_lecturers.sql` (RLS, views, grants)
    7. Assign every existing course to a department in **Admin → Courses**.
       Verify there are none left:
@@ -75,9 +77,10 @@ Faculty -> Department -> Course -> Unit
       ```
    8. `supabase/migrations/0007_enforce_course_department.sql` (makes `department_id` NOT NULL)
    9. `supabase/migrations/0008_verification_hierarchy_lecturers.sql` (verification queries)
-   10. `supabase/migrations/0009_faculty_name_only.sql` (removes faculty codes; name + description only)
-   11. `supabase/migrations/0010_lecturer_faculty_department.sql` (lecturer faculty/department membership; backfills existing lecturers)
+   10. `supabase/migrations/0009_faculty_name_only.sql` (removes the old college code; name + description only)
+   11. `supabase/migrations/0010_lecturer_faculty_department.sql` (lecturer college/department membership; backfills existing lecturers)
    12. `supabase/migrations/0011_results_and_internal_memos.sql` (results with 5-point GPA support, announcement audiences/internal memos, `results_overview` view)
+   13. `supabase/migrations/0012_auk_colleges_departments_courses.sql` (AUK colleges, departments, and verified course codes; safe to re-run)
 
 
 4. **Create first admin user**
@@ -139,7 +142,7 @@ Seeded credentials:
 - RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `units`, `enrollments`, `registrations`, `lecturer_courses`, `lecturer_profiles`, `results`, `announcements`.
 - `is_admin()` is `SECURITY DEFINER` with fixed `search_path`.
 - `is_lecturer()`, `lecturer_teaches_course()`, and `lecturer_teaches_student()` are `SECURITY DEFINER` with fixed `search_path`.
-- Students can only read their own profile/student/enrollment/registrations; can read faculties/departments/courses/units; can read announcements for everyone or own course.
+- Students can only read their own profile/student/enrollment/registrations; can read colleges/departments/courses/units; can read announcements for everyone or own course.
 - Lecturers can read only their own assignments and only students enrolled in courses they teach; they have no write access to academic data.
 - Results: admins have full access; lecturers can read/enter drafts for their assigned courses only; students can read only their own published results. A trigger forces lecturer saves to `published = false`, and published results are locked for lecturers.
 - Announcement audiences: `everyone` (students + lecturers), `students` (optionally a course), `lecturers` (internal memos). Course targeting is only used for student announcements.
@@ -148,7 +151,7 @@ Seeded credentials:
 - `must_change_password` is a UX gate, not a security boundary. Authorization is enforced by RLS/functions.
 - Enrollment deletion choice (Amendment A): deleting an enrollment row keeps registrations; student becomes unenrolled and cannot add registrations until re-enrolled. Re-enrollment/course change trigger removes registrations outside the new course.
 - Course credits are stored on `courses.credits` (`>= 2`); units do not carry credits.
-- Delete rules: a faculty with departments, a department with courses, a course with units/enrollments/results, or a unit with registrations cannot be deleted.
+- Delete rules: a college with departments, a department with courses, a course with units/enrollments/results, or a unit with registrations cannot be deleted.
 
 ## Build
 
@@ -179,11 +182,11 @@ In Supabase Auth URL Configuration:
 ## Manual QA checklist (summary)
 
 - Admin login, dashboard stats/chart/recent enrollments.
-- Create faculty -> department -> course (credits >= 2) -> unit; verify hierarchy in tables.
-- Block delete when dependent rows exist (faculty with departments, department with courses, course with units/enrollments, unit with registrations).
+- Create college -> department -> course (credits >= 2) -> unit; verify hierarchy in tables.
+- Block delete when dependent rows exist (college with departments, department with courses, course with units/enrollments, unit with registrations).
 - Add student, copy temp password once, student first-login forced password change.
-- Add lecturer, choose faculty → department → courses, copy temp password once, lecturer first-login forced password change.
-- Verify faculty/department/course selects cascade on Courses, Units, Students, Student Details, Announcements, and Lecturers.
+- Add lecturer, choose college → department → courses, copy temp password once, lecturer first-login forced password change.
+- Verify college/department/course selects cascade on Courses, Units, Students, Student Details, Announcements, and Lecturers.
 - Lecturer sees only students in assigned courses; cannot access admin or student routes.
 - Student sees only own data; cannot access admin or lecturer routes.
 - Student can register/drop only units in enrolled course; duplicate registration blocked.

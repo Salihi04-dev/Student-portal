@@ -184,7 +184,7 @@ export default function AdminLecturersPage() {
     const fullName = form.full_name.trim();
     const email = form.email.trim().toLowerCase();
     if (!fullName) return toast.error('Full name is required.');
-    if (!form.faculty_id) return toast.error('Select a faculty.');
+    if (!form.faculty_id) return toast.error('Select a college.');
     if (!form.department_id) return toast.error('Select a department.');
 
     const allowedCourseIds = new Set(formCourses.map((course) => course.id));
@@ -302,7 +302,7 @@ export default function AdminLecturersPage() {
     <div>
       <PageHeader
         title="Lecturers"
-        description="Add lecturers to a faculty and department, then assign the courses they teach."
+        description="Add lecturers to a college and department, then assign the courses they teach."
         action={
           <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
             <Plus className="h-4 w-4" /> Add lecturer
@@ -316,7 +316,7 @@ export default function AdminLecturersPage() {
           onChange={(e) => handleFacultyFilter(e.target.value)}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
         >
-          <option value="">All faculties</option>
+          <option value="">All colleges</option>
           {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
         </select>
         <select
@@ -332,9 +332,9 @@ export default function AdminLecturersPage() {
       </div>
 
       {loading || hierarchyLoading ? <TableSkeleton cols={5} /> : rows.length === 0 ? (
-        <EmptyState title="No lecturers yet" description="Add a lecturer and assign them to a faculty, department, and courses." actionLabel="Add lecturer" onAction={openCreate} />
+        <EmptyState title="No lecturers yet" description="Add a lecturer and assign them to a college, department, and courses." actionLabel="Add lecturer" onAction={openCreate} />
       ) : filteredRows.length === 0 ? (
-        <EmptyState title="No lecturers found" description="No lecturers match the selected faculty and department." />
+        <EmptyState title="No lecturers found" description="No lecturers match the selected college and department." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -343,7 +343,7 @@ export default function AdminLecturersPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Lecturer</th>
                   <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Faculty / Department</th>
+                  <th className="px-4 py-3 font-medium">College / Department</th>
                   <th className="px-4 py-3 font-medium">Assigned courses</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
@@ -414,17 +414,17 @@ export default function AdminLecturersPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
               <select
                 value={form.faculty_id}
                 onChange={(e) => handleFacultyChange(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
                 required
               >
-                <option value="">Select faculty</option>
+                <option value="">Select college</option>
                 {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
               </select>
-              {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a faculty first.</p>}
+              {faculties.length === 0 && <p className="mt-1 text-xs text-red-600">Create a college first.</p>}
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
@@ -435,12 +435,12 @@ export default function AdminLecturersPage() {
                 required
                 disabled={!form.faculty_id}
               >
-                <option value="">{form.faculty_id ? 'Select department' : 'Select faculty first'}</option>
+                <option value="">{form.faculty_id ? 'Select department' : 'Select college first'}</option>
                 {formDepartments.map((department) => (
                   <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
                 ))}
               </select>
-              {form.faculty_id && formDepartments.length === 0 && <p className="mt-1 text-xs text-red-600">This faculty has no departments yet.</p>}
+              {form.faculty_id && formDepartments.length === 0 && <p className="mt-1 text-xs text-red-600">This college has no departments yet.</p>}
             </div>
           </div>
           <div>
@@ -449,7 +449,7 @@ export default function AdminLecturersPage() {
               <span className="text-xs text-gray-500">{form.course_ids.length} selected</span>
             </div>
             {!form.department_id ? (
-              <p className="rounded-lg border border-dashed border-gray-200 px-3 py-3 text-xs text-gray-500">Select a faculty and department to see its courses.</p>
+              <p className="rounded-lg border border-dashed border-gray-200 px-3 py-3 text-xs text-gray-500">Select a college and department to see its courses.</p>
             ) : formCourses.length === 0 ? (
               <p className="rounded-lg border border-dashed border-gray-200 px-3 py-3 text-xs text-gray-500">This department has no courses yet.</p>
             ) : (

@@ -111,7 +111,7 @@ export default function AdminUnitsPage() {
       name: form.name.trim(),
       description: form.description.trim() || null,
     };
-    if (!form.faculty_id) return toast.error('Select a faculty.');
+    if (!form.faculty_id) return toast.error('Select a college.');
     if (!form.department_id) return toast.error('Select a department.');
     if (!payload.course_id || !payload.code || !payload.name) return toast.error('Course, code, and name are required.');
     setSaving(true);
@@ -159,7 +159,7 @@ export default function AdminUnitsPage() {
 
       <div className="mb-4 grid gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-2">
         <select value={facultyFilter} onChange={(e) => handleFacultyFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
-          <option value="">All faculties</option>
+          <option value="">All colleges</option>
           {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
         </select>
         <select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
@@ -173,7 +173,7 @@ export default function AdminUnitsPage() {
       {loading ? <TableSkeleton cols={5} /> : units.length === 0 ? (
         <EmptyState title="No units yet" description="Create a unit and assign it to a course." actionLabel="Add unit" onAction={openCreate} />
       ) : visibleUnits.length === 0 ? (
-        <EmptyState title="No units found" description="No units match the selected faculty and department." />
+        <EmptyState title="No units found" description="No units match the selected college and department." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -212,9 +212,9 @@ export default function AdminUnitsPage() {
         <form onSubmit={save} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Faculty</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
               <select value={form.faculty_id} onChange={(e) => handleFacultyChange(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
-                <option value="">Select faculty</option>
+                <option value="">Select college</option>
                 {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
               </select>
             </div>
@@ -227,7 +227,7 @@ export default function AdminUnitsPage() {
                 required
                 disabled={!form.faculty_id}
               >
-                <option value="">{form.faculty_id ? 'Select department' : 'Select faculty first'}</option>
+                <option value="">{form.faculty_id ? 'Select department' : 'Select college first'}</option>
                 {formDepartments.map((department) => (
                   <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
                 ))}

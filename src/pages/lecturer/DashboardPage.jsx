@@ -78,7 +78,7 @@ export default function LecturerDashboardPage() {
         <h2 className="text-2xl font-semibold text-gray-900">Welcome, {profile?.full_name?.split(' ')[0] || 'Lecturer'}!</h2>
         {membership && (
           <p className="mt-2 text-sm font-medium text-indigo-700">
-            {membership.faculties?.name || 'Faculty'}
+            {membership.faculties?.name || 'College'}
             {membership.departments ? ` · ${membership.departments.code} — ${membership.departments.name}` : ''}
           </p>
         )}

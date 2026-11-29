@@ -18,7 +18,7 @@ const adminItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/students', label: 'Students', icon: Users },
   { to: '/admin/lecturers', label: 'Lecturers', icon: UserCog },
-  { to: '/admin/faculties', label: 'Faculties', icon: Building2 },
+  { to: '/admin/colleges', label: 'Colleges', icon: Building2 },
   { to: '/admin/departments', label: 'Departments', icon: Network },
   { to: '/admin/courses', label: 'Courses', icon: GraduationCap },
   { to: '/admin/results', label: 'Results', icon: ClipboardList },

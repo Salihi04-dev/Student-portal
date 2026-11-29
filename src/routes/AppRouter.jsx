@@ -12,7 +12,7 @@ import AdminDashboardPage from '../pages/admin/DashboardPage.jsx';
 import AdminStudentsPage from '../pages/admin/StudentsPage.jsx';
 import AdminStudentDetailPage from '../pages/admin/StudentDetailPage.jsx';
 import AdminLecturersPage from '../pages/admin/LecturersPage.jsx';
-import AdminFacultiesPage from '../pages/admin/FacultiesPage.jsx';
+import AdminCollegesPage from '../pages/admin/CollegesPage.jsx';
 import AdminDepartmentsPage from '../pages/admin/DepartmentsPage.jsx';
 import AdminCoursesPage from '../pages/admin/CoursesPage.jsx';
 import AdminUnitsPage from '../pages/admin/UnitsPage.jsx';
@@ -53,7 +53,8 @@ export default function AppRouter() {
             <Route path="students" element={<AdminStudentsPage />} />
             <Route path="students/:id" element={<AdminStudentDetailPage />} />
             <Route path="lecturers" element={<AdminLecturersPage />} />
-            <Route path="faculties" element={<AdminFacultiesPage />} />
+            <Route path="colleges" element={<AdminCollegesPage />} />
+            <Route path="faculties" element={<Navigate to="/admin/colleges" replace />} />
             <Route path="departments" element={<AdminDepartmentsPage />} />
             <Route path="courses" element={<AdminCoursesPage />} />
             <Route path="units" element={<AdminUnitsPage />} />
