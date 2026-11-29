@@ -28,7 +28,7 @@ const adminItems = [
 const studentItems = [
   { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/student/profile', label: 'Profile', icon: Users },
-  { to: '/student/units', label: 'Units', icon: BookOpen },
+  { to: '/student/courses', label: 'My Courses', icon: BookOpen },
   { to: '/student/results', label: 'Results', icon: ClipboardList },
   { to: '/student/fees', label: 'Fees', icon: Wallet },
   { to: '/student/announcements', label: 'Announcements', icon: Megaphone },

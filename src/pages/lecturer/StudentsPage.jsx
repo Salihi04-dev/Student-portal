@@ -18,8 +18,10 @@ export default function LecturerStudentsPage() {
       setLoading(true);
       const { data, error } = await supabase
         .from('lecturer_students_overview')
-        .select('student_id, course_id, course_code, course_name, full_name, email, student_number, enrolled_at')
+        .select('student_id, course_id, course_code, course_name, full_name, email, student_number, session, semester, registered_at')
         .order('course_code')
+        .order('session', { ascending: false })
+        .order('semester')
         .order('full_name');
       if (error) toast.error(error.message);
       else setRows(data || []);
@@ -32,7 +34,7 @@ export default function LecturerStudentsPage() {
     const q = search.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((r) =>
-      [r.full_name, r.email, r.student_number, r.course_code, r.course_name]
+      [r.full_name, r.email, r.student_number, r.course_code, r.course_name, r.session, r.semester]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(q)),
     );
@@ -41,8 +43,16 @@ export default function LecturerStudentsPage() {
   const grouped = useMemo(() => {
     const map = new Map();
     for (const row of filtered) {
-      const key = row.course_id;
-      if (!map.has(key)) map.set(key, { courseCode: row.course_code, courseName: row.course_name, students: [] });
+      const key = `${row.course_id}::${row.session}::${row.semester}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          courseCode: row.course_code,
+          courseName: row.course_name,
+          session: row.session,
+          semester: row.semester,
+          students: [],
+        });
+      }
       map.get(key).students.push(row);
     }
     return [...map.values()];
@@ -50,7 +60,7 @@ export default function LecturerStudentsPage() {
 
   return (
     <div>
-      <PageHeader title="My Students" description="Students currently enrolled in the courses assigned to you." />
+      <PageHeader title="My Students" description="Students registered in the courses assigned to you." />
 
       <div className="mb-4 max-w-sm">
         <div className="relative">
@@ -69,11 +79,11 @@ export default function LecturerStudentsPage() {
       ) : (
         <div className="space-y-6">
           {grouped.map((group) => (
-            <section key={group.courseCode} className="rounded-xl border border-gray-100 bg-white shadow-sm">
+            <section key={`${group.courseCode}::${group.session}::${group.semester}`} className="rounded-xl border border-gray-100 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-4">
                 <div>
                   <h2 className="font-semibold text-gray-900">{group.courseCode} — {group.courseName}</h2>
-                  <p className="text-xs text-gray-500">{group.students.length} student{group.students.length === 1 ? '' : 's'}</p>
+                  <p className="text-xs text-gray-500">{group.session} · {group.semester} semester · {group.students.length} student{group.students.length === 1 ? '' : 's'}</p>
                 </div>
               </div>
               <div className="overflow-x-auto">
@@ -83,7 +93,7 @@ export default function LecturerStudentsPage() {
                       <th className="px-5 py-3 font-medium">Student</th>
                       <th className="px-5 py-3 font-medium">Email</th>
                       <th className="px-5 py-3 font-medium">Student number</th>
-                      <th className="px-5 py-3 font-medium">Enrolled</th>
+                      <th className="px-5 py-3 font-medium">Registered</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -97,7 +107,7 @@ export default function LecturerStudentsPage() {
                         </td>
                         <td className="px-5 py-3 text-gray-600">{student.email}</td>
                         <td className="px-5 py-3 text-gray-600">{student.student_number || '—'}</td>
-                        <td className="px-5 py-3 text-gray-500">{formatDate(student.enrolled_at)}</td>
+                        <td className="px-5 py-3 text-gray-500">{formatDate(student.registered_at)}</td>
                       </tr>
                     ))}
                   </tbody>

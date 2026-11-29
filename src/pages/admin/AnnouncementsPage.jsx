@@ -163,7 +163,7 @@ export default function AdminAnnouncementsPage() {
     <div>
       <PageHeader
         title="Announcements"
-        description="Create announcements for everyone, students, or lecturers. Course targeting applies to student announcements."
+        description="Create announcements for everyone, students, or lecturers. Course targeting reaches students registered for that course."
         action={
           <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
             <Plus className="h-4 w-4" /> New announcement

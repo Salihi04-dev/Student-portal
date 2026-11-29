@@ -34,9 +34,20 @@ export default async function handler(req, res) {
   const studentNumber = optionalString(body.student_number);
   const phone = optionalString(body.phone);
   const address = optionalString(body.address);
+  const departmentId = optionalString(body.department_id);
 
   if (!fullName) return json(res, 400, { error: 'Full name is required.' });
   if (!isEmail(email)) return json(res, 400, { error: 'A valid email is required.' });
+
+  if (departmentId) {
+    const { data: department, error: departmentError } = await supabaseAdmin
+      .from('departments')
+      .select('id')
+      .eq('id', departmentId)
+      .maybeSingle();
+    if (departmentError) return json(res, 500, { error: 'Failed to verify the selected department.' });
+    if (!department) return json(res, 400, { error: 'The selected department does not exist.' });
+  }
 
   const tempPassword = generateTempPassword();
   let createdUserId = null;
@@ -84,6 +95,15 @@ export default async function handler(req, res) {
     });
     if (studentError) throw studentError;
 
+    if (departmentId) {
+      const { error: enrollError } = await supabaseAdmin.from('enrollments').insert({
+        student_id: createdUserId,
+        department_id: departmentId,
+        enrolled_by: admin.user.id,
+      });
+      if (enrollError) throw enrollError;
+    }
+
     return json(res, 201, {
       student: {
         id: createdUserId,
@@ -92,6 +112,7 @@ export default async function handler(req, res) {
         student_number: studentNumber,
         phone,
         address,
+        department_id: departmentId || null,
         must_change_password: true,
       },
       temporaryPassword: tempPassword,

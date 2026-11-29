@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { GraduationCap, UserCheck, Users } from 'lucide-react';
+import { GraduationCap, Network, UserCheck, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { supabase } from '../../lib/supabaseClient.js';
 import { CardSkeleton, TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
@@ -9,8 +9,9 @@ import { formatDate } from '../../lib/formatters.js';
 
 const statCards = [
   { key: 'total_students', label: 'Total students', icon: Users },
+  { key: 'total_departments', label: 'Departments', icon: Network },
   { key: 'total_courses', label: 'Courses', icon: GraduationCap },
-  { key: 'total_enrollments', label: 'Enrollments', icon: UserCheck },
+  { key: 'total_registrations', label: 'Course registrations', icon: UserCheck },
 ];
 
 export default function AdminDashboardPage() {
@@ -45,7 +46,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading ? statCards.map((c) => <CardSkeleton key={c.key} />) : statCards.map(({ key, label, icon }) => {
           const Icon = icon;
           return (
@@ -65,7 +66,7 @@ export default function AdminDashboardPage() {
       <div className="grid gap-6 xl:grid-cols-5">
         <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm xl:col-span-3">
           <h2 className="text-lg font-semibold text-gray-900">Students per course</h2>
-          <p className="text-sm text-gray-500">Current enrollment counts by course.</p>
+          <p className="text-sm text-gray-500">Number of students registered for each course.</p>
           <div className="mt-4 h-80">
             {loading ? <div className="h-full animate-pulse rounded bg-gray-100" /> : chart.length === 0 ? (
               <div className="flex h-full items-center justify-center text-sm text-gray-500">No course data yet.</div>
@@ -85,7 +86,7 @@ export default function AdminDashboardPage() {
 
         <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm xl:col-span-2">
           <h2 className="text-lg font-semibold text-gray-900">Recent enrollments</h2>
-          <p className="text-sm text-gray-500">Latest 5 student enrollments.</p>
+          <p className="text-sm text-gray-500">Latest 5 department enrollments.</p>
           <div className="mt-4 space-y-3">
             {loading ? <TableSkeleton rows={5} cols={1} /> : recent.length === 0 ? (
               <p className="text-sm text-gray-500">No enrollments yet.</p>
@@ -94,7 +95,7 @@ export default function AdminDashboardPage() {
                 <AvatarInitials name={item.student_name} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-gray-900">{item.student_name}</p>
-                  <p className="truncate text-xs text-gray-500">{item.course_code} — {item.course_name}</p>
+                  <p className="truncate text-xs text-gray-500">{item.department_code} — {item.department_name}</p>
                 </div>
                 <span className="shrink-0 text-xs text-gray-400">{formatDate(item.enrolled_at)}</span>
               </div>

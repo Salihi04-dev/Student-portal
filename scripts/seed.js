@@ -6,7 +6,7 @@
  *   SUPABASE_URL=https://<project-ref>.supabase.co
  *   SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
  *
- * Run migrations 0001-0011 before seeding.
+ * Run migrations 0001-0013 before seeding.
  *
  * WARNING: This script creates auth users and data. Use on a development Supabase project.
  * It is idempotent-ish for seeded emails: existing seeded users are reused/skipped.
@@ -84,8 +84,8 @@ async function main() {
   console.log('Seeding Student Management System...');
 
   const facultiesData = [
-    { name: 'College of Science and Technology', description: 'Computing, mathematics, and applied sciences.' },
-    { name: 'College of Business and Administration', description: 'Business, management, and finance.' },
+    { name: 'College of Computing and Information Sciences', description: 'Computing, software, cybersecurity, and information technology programmes.' },
+    { name: 'College of Social and Management Sciences', description: 'Accounting, business, economics, and management programmes.' },
   ];
 
   const { data: faculties, error: facultiesError } = await supabase
@@ -96,9 +96,9 @@ async function main() {
   const facultyByName = Object.fromEntries(faculties.map((f) => [f.name, f]));
 
   const departmentsData = [
-    { faculty: 'College of Science and Technology', code: 'CS', name: 'Computer Science', description: 'Software, systems, and computing.' },
-    { faculty: 'College of Science and Technology', code: 'DS', name: 'Data Science', description: 'Statistics, analytics, and machine learning.' },
-    { faculty: 'College of Business and Administration', code: 'BUS', name: 'Business Administration', description: 'Management and entrepreneurship.' },
+    { faculty: 'College of Computing and Information Sciences', code: 'CSC', name: 'Computer Science', description: 'Software, systems, and computing.' },
+    { faculty: 'College of Computing and Information Sciences', code: 'CYB', name: 'Cyber Security', description: 'Security, networks, and digital forensics.' },
+    { faculty: 'College of Social and Management Sciences', code: 'BUS', name: 'Business Administration', description: 'Management, finance, and entrepreneurship.' },
   ].map((d) => ({
     faculty_id: facultyByName[d.faculty].id,
     code: d.code,
@@ -114,9 +114,12 @@ async function main() {
   const departmentByCode = Object.fromEntries(departments.map((d) => [d.code, d]));
 
   const coursesData = [
-    { code: 'CS101', name: 'Computer Science', department: 'CS', credits: 4, description: 'Foundations of computing and software development.' },
-    { code: 'BUS201', name: 'Business Administration', department: 'BUS', credits: 3, description: 'Management, finance, and entrepreneurship basics.' },
-    { code: 'DS301', name: 'Data Science', department: 'DS', credits: 4, description: 'Statistics, data analysis, and machine learning fundamentals.' },
+    { code: 'CSC 1201', name: 'Introduction to Computer Science', department: 'CSC', credits: 3, description: 'Foundations of computing and problem solving.' },
+    { code: 'CSC 2223', name: 'Foundation of Sequential Programming', department: 'CSC', credits: 3, description: 'Variables, control flow, functions, and algorithms.' },
+    { code: 'CSC 2314', name: 'Computer Hardware', department: 'CSC', credits: 3, description: 'Digital logic, processors, memory, and peripherals.' },
+    { code: 'CSC 3312', name: 'Computer Architecture and Organization I', department: 'CSC', credits: 3, description: 'Instruction sets and processor organisation.' },
+    { code: 'CYB 1201', name: 'Introduction to Cyber Security', department: 'CYB', credits: 3, description: 'Security principles, threats, and controls.' },
+    { code: 'BUS 4312', name: 'Analysis for Business Decisions', department: 'BUS', credits: 3, description: 'Quantitative methods for management decisions.' },
   ].map((c) => ({
     code: c.code,
     name: c.name,
@@ -129,46 +132,36 @@ async function main() {
   if (coursesError) throw coursesError;
   const byCode = Object.fromEntries(courses.map((c) => [c.code, c]));
 
-  const unitsData = [
-    { course: 'CS101', code: 'CS101-1', name: 'Programming Fundamentals', description: 'Variables, control flow, and functions.' },
-    { course: 'CS101', code: 'CS101-2', name: 'Web Development', description: 'HTML, CSS, JavaScript basics.' },
-    { course: 'CS101', code: 'CS101-3', name: 'Databases', description: 'Relational databases and SQL.' },
-    { course: 'BUS201', code: 'BUS201-1', name: 'Accounting Basics', description: 'Financial statements and bookkeeping.' },
-    { course: 'BUS201', code: 'BUS201-2', name: 'Marketing', description: 'Markets, customers, and branding.' },
-    { course: 'BUS201', code: 'BUS201-3', name: 'Operations Management', description: 'Processes and productivity.' },
-    { course: 'DS301', code: 'DS301-1', name: 'Statistics', description: 'Probability and inference.' },
-    { course: 'DS301', code: 'DS301-2', name: 'Data Visualization', description: 'Charts, dashboards, and storytelling.' },
-    { course: 'DS301', code: 'DS301-3', name: 'Machine Learning Intro', description: 'Supervised learning basics.' },
-  ].map((u) => ({ course_id: byCode[u.course].id, code: u.code, name: u.name, description: u.description }));
-
-  const { data: units, error: unitsError } = await supabase.from('units').upsert(unitsData, { onConflict: 'course_id,code' }).select();
-  if (unitsError) throw unitsError;
-
   // Seed admin (convenience for dev; still document manual admin bootstrap).
   const adminId = await ensureUser({ email: 'admin@portal.test', fullName: 'Portal Admin', role: 'admin', mustChangePassword: false });
 
-  // Seed a lecturer in the Computer Science department, teaching CS101.
+  // Seed a lecturer in the Computer Science department, teaching two courses.
   const lecturerId = await ensureUser({ email: 'lecturer@portal.test', fullName: 'Portal Lecturer', role: 'lecturer', mustChangePassword: true });
   const { error: lecturerProfileError } = await supabase.from('lecturer_profiles').upsert({
     lecturer_id: lecturerId,
-    faculty_id: facultyByName['College of Science and Technology'].id,
-    department_id: departmentByCode.CS.id,
+    faculty_id: facultyByName['College of Computing and Information Sciences'].id,
+    department_id: departmentByCode.CSC.id,
   }, { onConflict: 'lecturer_id' });
   if (lecturerProfileError) throw lecturerProfileError;
 
   const { error: lecturerCoursesError } = await supabase.from('lecturer_courses').upsert([
-    { lecturer_id: lecturerId, course_id: byCode.CS101.id },
+    { lecturer_id: lecturerId, course_id: byCode['CSC 1201'].id },
+    { lecturer_id: lecturerId, course_id: byCode['CSC 2223'].id },
   ], { onConflict: 'lecturer_id,course_id' });
   if (lecturerCoursesError) throw lecturerCoursesError;
 
-  const courseIds = courses.map((c) => c.id);
-  const unitsByCourse = units.reduce((acc, u) => { (acc[u.course_id] ||= []).push(u); return acc; }, {});
+  const coursesByDepartment = courses.reduce((acc, course) => {
+    (acc[course.department_id] ||= []).push(course);
+    return acc;
+  }, {});
+
   const seededStudents = [];
 
   for (let i = 0; i < 20; i++) {
     const fullName = `${firstNames[i]} ${lastNames[i]}`;
     const email = `student${String(i + 1).padStart(2, '0')}@portal.test`;
-    const courseId = courseIds[i % courseIds.length];
+    const departmentCode = i % 2 === 0 ? 'CSC' : 'BUS';
+    const department = departmentByCode[departmentCode];
     const userId = await ensureUser({ email, fullName, role: 'student', mustChangePassword: true });
 
     const { error: studentError } = await supabase.from('students').upsert({
@@ -181,46 +174,57 @@ async function main() {
 
     const { error: enrollError } = await supabase.from('enrollments').upsert({
       student_id: userId,
-      course_id: courseId,
+      department_id: department.id,
+      enrolled_by: adminId,
     }, { onConflict: 'student_id' });
     if (enrollError) throw enrollError;
 
-    const courseUnits = unitsByCourse[courseId] || [];
-    const pick = courseUnits.slice(0, 2);
-    for (const unit of pick) {
-      const { error: regError } = await supabase.from('registrations').upsert({
-        student_id: userId,
-        unit_id: unit.id,
-      }, { onConflict: 'student_id,unit_id' });
-      if (regError) throw regError;
-    }
-
-    seededStudents.push({ id: userId, email, fullName, courseId });
+    const departmentCourses = coursesByDepartment[department.id] || [];
+    const pickedCourses = departmentCourses.slice(0, 2);
+    seededStudents.push({ id: userId, email, fullName, departmentId: department.id, courses: pickedCourses });
   }
+
+  const sessions = [
+    { session: '2025/2026', semester: 'First' },
+    { session: '2025/2026', semester: 'Second' },
+  ];
+
+  const registrationRows = seededStudents.flatMap((student) => (
+    sessions.flatMap(({ session, semester }) => (
+      student.courses.map((course) => ({
+        student_id: student.id,
+        course_id: course.id,
+        session,
+        semester,
+        registered_by: adminId,
+      }))
+    ))
+  ));
+
+  const { error: registrationError } = await supabase
+    .from('course_registrations')
+    .upsert(registrationRows, { onConflict: 'student_id,course_id,session,semester' });
+  if (registrationError) throw registrationError;
 
   // Sample published results across two semesters so the GPA/CGPA screens have data.
   const firstSemesterScores = [78, 65, 54, 47, 41, 88, 72, 61, 50, 44, 39, 83, 69, 58, 46, 91, 75, 63, 52, 40];
   const secondSemesterScores = [82, 70, 59, 52, 45, 90, 74, 66, 55, 48, 42, 86, 71, 62, 51, 93, 77, 68, 56, 43];
-  const resultsData = seededStudents.flatMap((student, index) => ([
-    {
-      student_id: student.id,
-      course_id: student.courseId,
-      session: '2025/2026',
-      semester: 'First',
-      score: firstSemesterScores[index % firstSemesterScores.length],
-      published: true,
-      created_by: adminId,
-    },
-    {
-      student_id: student.id,
-      course_id: student.courseId,
-      session: '2025/2026',
-      semester: 'Second',
-      score: secondSemesterScores[index % secondSemesterScores.length],
-      published: true,
-      created_by: adminId,
-    },
-  ]));
+
+  const resultsData = seededStudents.flatMap((student, index) => (
+    sessions.flatMap(({ session, semester }) => (
+      student.courses.map((course, courseIndex) => ({
+        student_id: student.id,
+        course_id: course.id,
+        session,
+        semester,
+        score: semester === 'First'
+          ? firstSemesterScores[(index + courseIndex) % firstSemesterScores.length]
+          : secondSemesterScores[(index + courseIndex) % secondSemesterScores.length],
+        published: true,
+        created_by: adminId,
+      }))
+    ))
+  ));
 
   const { error: resultsError } = await supabase
     .from('results')
@@ -231,12 +235,12 @@ async function main() {
 
   // Announcements and lecturer internal memos
   const announcements = [
-    { title: 'Welcome to the Student Management System', body: 'Please check your dashboard for course and unit updates.', audience: 'everyone', course_id: null },
+    { title: 'Welcome to the Student Management System', body: 'Please check your dashboard for department and course updates.', audience: 'everyone', course_id: null },
     { title: 'Library Hours', body: 'The library will be open 8am-8pm on weekdays this term.', audience: 'everyone', course_id: null },
     { title: 'Lecturer briefing: moderation window', body: 'Please submit draft results before the moderation window closes on Friday.', audience: 'lecturers', course_id: null },
-    { title: 'CS101 Assignment 1', body: 'Programming Fundamentals assignment 1 is due next Friday.', audience: 'students', course_id: byCode.CS101.id },
-    { title: 'BUS201 Guest Lecture', body: 'A guest lecture on entrepreneurship will be held on Tuesday.', audience: 'students', course_id: byCode.BUS201.id },
-    { title: 'DS301 Lab Setup', body: 'Install Python and Jupyter before the first lab session.', audience: 'students', course_id: byCode.DS301.id },
+    { title: 'CSC 1201 Assignment 1', body: 'Introduction to Computer Science assignment 1 is due next Friday.', audience: 'students', course_id: byCode['CSC 1201'].id },
+    { title: 'CSC 2223 Lab Setup', body: 'Install your preferred editor before the first programming lab.', audience: 'students', course_id: byCode['CSC 2223'].id },
+    { title: 'BUS 4312 Guest Lecture', body: 'A guest lecture on business analytics will be held on Tuesday.', audience: 'students', course_id: byCode['BUS 4312'].id },
   ];
 
   // Avoid duplicate announcement spam on repeated runs: delete seeded titles created by seed (simple heuristic).
@@ -245,9 +249,9 @@ async function main() {
   if (annError) throw annError;
 
   console.log(`Seed complete. Admin: admin@portal.test / ${PASSWORD}`);
-  console.log(`Seed lecturer: lecturer@portal.test / ${PASSWORD} (department: CS, course: CS101)`);
+  console.log(`Seed lecturer: lecturer@portal.test / ${PASSWORD} (department: CSC, courses: CSC 1201 and CSC 2223)`);
   console.log(`Seeded ${seededStudents.length} students with password: ${PASSWORD}`);
-  console.log(`Seeded ${resultsData.length} published results (2025/2026 First and Second semesters).`);
+  console.log(`Seeded ${registrationRows.length} course registrations and ${resultsData.length} published results.`);
   console.log('Note: seeded students and lecturers have must_change_password=true.');
 }
 

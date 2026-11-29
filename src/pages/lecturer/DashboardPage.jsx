@@ -23,7 +23,7 @@ export default function LecturerDashboardPage() {
       try {
         const [courseRes, studentsRes, memoRes, membershipRes, resultsRes] = await Promise.all([
           supabase.from('lecturer_courses').select('course_id, courses(id, code, name, credits)').eq('lecturer_id', profile.id),
-          supabase.from('lecturer_students_overview').select('student_id, course_id, course_code, course_name, full_name, email, student_number, enrolled_at'),
+          supabase.from('lecturer_students_overview').select('student_id, course_id, course_code, course_name, full_name, email, student_number, session, semester, registered_at'),
           supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(3),
           supabase.from('lecturer_profiles').select('faculty_id, department_id, faculties(name), departments(code, name)').eq('lecturer_id', profile.id).maybeSingle(),
           supabase.from('results').select('id, published'),

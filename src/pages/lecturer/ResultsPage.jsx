@@ -67,6 +67,8 @@ export default function LecturerResultsPage() {
         .from('lecturer_students_overview')
         .select('student_id, full_name, email, student_number')
         .eq('course_id', courseId)
+        .eq('session', cleanSession)
+        .eq('semester', semester)
         .order('full_name'),
       supabase
         .from('results')

@@ -6,7 +6,8 @@ import TopBar from './TopBar.jsx';
 const titles = {
   '/student': 'Dashboard',
   '/student/profile': 'Profile',
-  '/student/units': 'My Units',
+  '/student/courses': 'My Courses',
+  '/student/units': 'My Courses',
   '/student/results': 'Results',
   '/student/fees': 'Fees',
   '/student/announcements': 'Announcements',

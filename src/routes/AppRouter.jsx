@@ -15,12 +15,11 @@ import AdminLecturersPage from '../pages/admin/LecturersPage.jsx';
 import AdminCollegesPage from '../pages/admin/CollegesPage.jsx';
 import AdminDepartmentsPage from '../pages/admin/DepartmentsPage.jsx';
 import AdminCoursesPage from '../pages/admin/CoursesPage.jsx';
-import AdminUnitsPage from '../pages/admin/UnitsPage.jsx';
 import AdminResultsPage from '../pages/admin/ResultsPage.jsx';
 import AdminAnnouncementsPage from '../pages/admin/AnnouncementsPage.jsx';
 import StudentDashboardPage from '../pages/student/DashboardPage.jsx';
 import StudentProfilePage from '../pages/student/ProfilePage.jsx';
-import StudentUnitsPage from '../pages/student/UnitsPage.jsx';
+import StudentCoursesPage from '../pages/student/CoursesPage.jsx';
 import StudentResultsPage from '../pages/student/ResultsPage.jsx';
 import StudentFeesPage from '../pages/student/FeesPage.jsx';
 import StudentAnnouncementsPage from '../pages/student/AnnouncementsPage.jsx';
@@ -57,7 +56,7 @@ export default function AppRouter() {
             <Route path="faculties" element={<Navigate to="/admin/colleges" replace />} />
             <Route path="departments" element={<AdminDepartmentsPage />} />
             <Route path="courses" element={<AdminCoursesPage />} />
-            <Route path="units" element={<AdminUnitsPage />} />
+            <Route path="units" element={<Navigate to="/admin/courses" replace />} />
             <Route path="results" element={<AdminResultsPage />} />
             <Route path="announcements" element={<AdminAnnouncementsPage />} />
           </Route>
@@ -67,7 +66,8 @@ export default function AppRouter() {
           <Route path="/student" element={<StudentLayout />}>
             <Route index element={<StudentDashboardPage />} />
             <Route path="profile" element={<StudentProfilePage />} />
-            <Route path="units" element={<StudentUnitsPage />} />
+            <Route path="courses" element={<StudentCoursesPage />} />
+            <Route path="units" element={<Navigate to="/student/courses" replace />} />
             <Route path="results" element={<StudentResultsPage />} />
             <Route path="fees" element={<StudentFeesPage />} />
             <Route path="announcements" element={<StudentAnnouncementsPage />} />

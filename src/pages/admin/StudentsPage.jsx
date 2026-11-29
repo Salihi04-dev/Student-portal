@@ -15,11 +15,13 @@ import StatusBadge from '../../components/common/StatusBadge.jsx';
 import TempPasswordModal from '../../components/common/TempPasswordModal.jsx';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton.jsx';
 
-const emptyForm = { full_name: '', email: '', student_number: '', phone: '', address: '' };
+const emptyForm = { full_name: '', email: '', student_number: '', phone: '', address: '', faculty_id: '', department_id: '' };
 
 export default function AdminStudentsPage() {
   const [rows, setRows] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [facultiesList, setFacultiesList] = useState([]);
+  const [departmentsList, setDepartmentsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [facultyFilter, setFacultyFilter] = useState('');
@@ -42,15 +44,39 @@ export default function AdminStudentsPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const loadCourses = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('courses')
-      .select('id, code, name, department_id, departments(id, faculty_id, code, name, faculties(id, name))')
-      .order('name');
-    if (error) toast.error(error.message); else setCourses(data || []);
+    const [facultyRes, departmentRes, courseRes] = await Promise.all([
+      supabase.from('faculties').select('id, name').order('name'),
+      supabase.from('departments').select('id, faculty_id, code, name').order('name'),
+      supabase.from('courses').select('id, code, name, department_id').order('name'),
+    ]);
+    if (facultyRes.error) toast.error(facultyRes.error.message); else setFacultiesList(facultyRes.data || []);
+    if (departmentRes.error) toast.error(departmentRes.error.message); else setDepartmentsList(departmentRes.data || []);
+    if (courseRes.error) toast.error(courseRes.error.message); else setCourses(courseRes.data || []);
   }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
+
+    let courseStudentIds = null;
+    if (courseFilter) {
+      const { data: courseRegs, error: courseRegError } = await supabase
+        .from('course_registrations')
+        .select('student_id')
+        .eq('course_id', courseFilter);
+      if (courseRegError) {
+        toast.error(courseRegError.message);
+        setLoading(false);
+        return;
+      }
+      courseStudentIds = [...new Set((courseRegs || []).map((row) => row.student_id))];
+      if (courseStudentIds.length === 0) {
+        setRows([]);
+        setTotal(0);
+        setLoading(false);
+        return;
+      }
+    }
+
     const from = (page - 1) * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
     let query = supabase
@@ -65,7 +91,7 @@ export default function AdminStudentsPage() {
     }
     if (facultyFilter) query = query.eq('faculty_id', facultyFilter);
     if (departmentFilter) query = query.eq('department_id', departmentFilter);
-    if (courseFilter) query = query.eq('course_id', courseFilter);
+    if (courseStudentIds) query = query.in('id', courseStudentIds);
 
     const { data, error, count } = await query;
     if (error) toast.error(error.message);
@@ -89,6 +115,8 @@ export default function AdminStudentsPage() {
       student_number: row.student_number || '',
       phone: row.phone || '',
       address: row.address || '',
+      faculty_id: row.faculty_id || '',
+      department_id: row.department_id || '',
     });
     setModalOpen(true);
   };
@@ -122,6 +150,7 @@ export default function AdminStudentsPage() {
             student_number: form.student_number,
             phone: form.phone,
             address: form.address,
+            department_id: form.department_id,
           }),
         });
         const payload = await res.json().catch(() => ({}));
@@ -200,36 +229,29 @@ export default function AdminStudentsPage() {
     }
   };
 
-  const faculties = useMemo(() => {
-    const map = new Map();
-    courses.forEach((course) => {
-      const faculty = course.departments?.faculties;
-      if (faculty) map.set(faculty.id, faculty);
-    });
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [courses]);
-
-  const departments = useMemo(() => {
-    const map = new Map();
-    courses.forEach((course) => {
-      const department = course.departments;
-      if (department) map.set(department.id, department);
-    });
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [courses]);
+  const faculties = facultiesList;
+  const departments = departmentsList;
 
   const filteredDepartments = useMemo(
     () => departments.filter((department) => !facultyFilter || department.faculty_id === facultyFilter),
     [departments, facultyFilter],
   );
 
-  const courseOptions = useMemo(() => courses
-    .filter((course) => {
-      if (facultyFilter && course.departments?.faculty_id !== facultyFilter) return false;
-      if (departmentFilter && course.department_id !== departmentFilter) return false;
-      return true;
-    })
-    .map((course) => ({ value: course.id, label: `${course.code} — ${course.name}` })), [courses, facultyFilter, departmentFilter]);
+  const formDepartments = useMemo(
+    () => departments.filter((department) => !form.faculty_id || department.faculty_id === form.faculty_id),
+    [departments, form.faculty_id],
+  );
+
+  const courseOptions = useMemo(() => {
+    const departmentFaculty = new Map(departments.map((department) => [department.id, department.faculty_id]));
+    return courses
+      .filter((course) => {
+        if (facultyFilter && departmentFaculty.get(course.department_id) !== facultyFilter) return false;
+        if (departmentFilter && course.department_id !== departmentFilter) return false;
+        return true;
+      })
+      .map((course) => ({ value: course.id, label: `${course.code} — ${course.name}` }));
+  }, [courses, departments, facultyFilter, departmentFilter]);
 
   const handleFacultyFilter = (facultyId) => {
     setFacultyFilter(facultyId);
@@ -282,7 +304,8 @@ export default function AdminStudentsPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Student</th>
                   <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Course</th>
+                  <th className="px-4 py-3 font-medium">Department</th>
+                  <th className="px-4 py-3 font-medium">Courses</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
@@ -300,8 +323,16 @@ export default function AdminStudentsPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-gray-600">{row.email}</td>
-                    <td className="px-4 py-3 text-gray-600">{row.course_name ? `${row.course_code} — ${row.course_name}` : '—'}</td>
-                    <td className="px-4 py-3"><StatusBadge status={row.course_id ? 'active' : 'unenrolled'} label={row.course_id ? 'Active' : 'Unenrolled'} /></td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {row.department_name ? (
+                        <div>
+                          <p className="font-medium text-gray-700">{row.department_code} — {row.department_name}</p>
+                          <p className="text-xs text-gray-500">{row.faculty_name || 'No college'}</p>
+                        </div>
+                      ) : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-gray-600">{row.registered_courses ?? 0}</td>
+                    <td className="px-4 py-3"><StatusBadge status={row.department_id ? 'active' : 'unenrolled'} label={row.department_id ? 'Active' : 'Unenrolled'} /></td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         <Link to={`/admin/students/${row.id}`} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-indigo-600" title="View"><Eye className="h-4 w-4" /></Link>
@@ -330,6 +361,35 @@ export default function AdminStudentsPage() {
             <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50" required disabled={!!editing} />
             {editing && <p className="mt-1 text-xs text-gray-500">Email is read-only after creation.</p>}
           </div>
+          {!editing && (
+            <>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">College</label>
+                <select
+                  value={form.faculty_id}
+                  onChange={(e) => setForm({ ...form, faculty_id: e.target.value, department_id: '' })}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                >
+                  <option value="">Select college</option>
+                  {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
+                <select
+                  value={form.department_id}
+                  onChange={(e) => setForm({ ...form, department_id: e.target.value })}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
+                  disabled={!form.faculty_id}
+                >
+                  <option value="">{form.faculty_id ? 'Select department' : 'Select college first'}</option>
+                  {formDepartments.map((department) => (
+                    <option key={department.id} value={department.id}>{department.code} — {department.name}</option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Student number</label>
             <input value={form.student_number} onChange={(e) => setForm({ ...form, student_number: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
@@ -342,7 +402,7 @@ export default function AdminStudentsPage() {
             <label className="mb-1 block text-sm font-medium text-gray-700">Address</label>
             <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
           </div>
-          {!editing && <p className="sm:col-span-2 text-xs text-gray-500">A temporary password will be generated and shown once after creation.</p>}
+          {!editing && <p className="sm:col-span-2 text-xs text-gray-500">A temporary password will be generated and shown once after creation. Selecting a department enrolls the student immediately; they can then register their own courses.</p>}
           <div className="sm:col-span-2 flex justify-end gap-3">
             <button type="button" onClick={() => setModalOpen(false)} disabled={saving} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancel</button>
             <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">{saving ? 'Saving...' : editing ? 'Save changes' : 'Create student'}</button>

@@ -13,7 +13,7 @@ const emptyForm = { faculty_id: '', department_id: '', code: '', name: '', credi
 function friendlyDeleteError(error) {
   const msg = error?.message || '';
   if (/foreign key|violat/i.test(msg)) {
-    return 'Cannot delete this course because it has units, enrolled students, or results. Remove or reassign them first.';
+    return 'Cannot delete this course because students are registered for it or it has results. Remove those records first.';
   }
   return msg || 'Failed to delete course.';
 }
@@ -137,7 +137,7 @@ export default function AdminCoursesPage() {
     <div>
       <PageHeader
         title="Courses"
-        description="Courses belong to a department and carry a credit value of 2 or more."
+        description="Courses are the subjects offered by a department. Each course carries a credit value of 2 or more."
         action={
           <button type="button" onClick={openCreate} disabled={departments.length === 0} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
             <Plus className="h-4 w-4" /> Add course
@@ -264,7 +264,7 @@ export default function AdminCoursesPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete course"
-        message={`Delete "${deleteTarget?.name}"? This is blocked if the course has units, enrolled students, or results.`}
+        message={`Delete "${deleteTarget?.name}"? This is blocked if students are registered for the course or it has results.`}
         confirmLabel="Delete"
         danger
         loading={deleting}

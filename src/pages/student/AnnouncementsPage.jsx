@@ -19,13 +19,14 @@ export default function StudentAnnouncementsPage() {
     async function load() {
       setLoading(true);
       try {
-        const { data: enrollment, error: enrollError } = await supabase
-          .from('enrollments')
+        const { data: registrations, error: regError } = await supabase
+          .from('course_registrations')
           .select('course_id')
-          .eq('student_id', profile.id)
-          .maybeSingle();
-        if (enrollError) throw enrollError;
-        const data = await fetchRelevantAnnouncements({ courseId: enrollment?.course_id || null });
+          .eq('student_id', profile.id);
+        if (regError) throw regError;
+        const data = await fetchRelevantAnnouncements({
+          courseIds: (registrations || []).map((row) => row.course_id),
+        });
         setItems(data);
       } catch (error) {
         toast.error(error.message || 'Failed to load announcements.');
@@ -38,7 +39,7 @@ export default function StudentAnnouncementsPage() {
 
   return (
     <div>
-      <PageHeader title="Announcements" description="Notices for everyone and your course, newest first." />
+      <PageHeader title="Announcements" description="Notices for everyone and the courses you registered for, newest first." />
       {loading ? <TableSkeleton rows={4} cols={1} /> : items.length === 0 ? (
         <EmptyState icon={Megaphone} title="No announcements" description="There are no announcements for you right now." />
       ) : (

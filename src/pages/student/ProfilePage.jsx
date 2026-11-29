@@ -10,19 +10,29 @@ export default function StudentProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [student, setStudent] = useState(null);
+  const [department, setDepartment] = useState(null);
   const [form, setForm] = useState({ phone: '', address: '' });
 
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('students')
-        .select('id, student_number, phone, address')
-        .eq('id', profile.id)
-        .maybeSingle();
-      if (error) toast.error(error.message);
-      setStudent(data);
-      setForm({ phone: data?.phone || '', address: data?.address || '' });
+      const [studentRes, enrollRes] = await Promise.all([
+        supabase
+          .from('students')
+          .select('id, student_number, phone, address')
+          .eq('id', profile.id)
+          .maybeSingle(),
+        supabase
+          .from('enrollments')
+          .select('department_id, departments(code, name, faculties(name))')
+          .eq('student_id', profile.id)
+          .maybeSingle(),
+      ]);
+      if (studentRes.error) toast.error(studentRes.error.message);
+      if (enrollRes.error) toast.error(enrollRes.error.message);
+      setStudent(studentRes.data);
+      setDepartment(enrollRes.data?.departments || null);
+      setForm({ phone: studentRes.data?.phone || '', address: studentRes.data?.address || '' });
       setLoading(false);
     }
     if (profile?.id) load();
@@ -58,6 +68,8 @@ export default function StudentProfilePage() {
             <div><dt className="text-gray-500">Full name</dt><dd className="font-medium text-gray-900">{profile?.full_name}</dd></div>
             <div><dt className="text-gray-500">Email</dt><dd className="font-medium text-gray-900">{profile?.email}</dd></div>
             <div><dt className="text-gray-500">Student number</dt><dd className="font-medium text-gray-900">{student?.student_number || '—'}</dd></div>
+            <div><dt className="text-gray-500">College</dt><dd className="font-medium text-gray-900">{department?.faculties?.name || '—'}</dd></div>
+            <div><dt className="text-gray-500">Department</dt><dd className="font-medium text-gray-900">{department ? `${department.code} — ${department.name}` : '—'}</dd></div>
             <div><dt className="text-gray-500">Role</dt><dd className="font-medium capitalize text-gray-900">{profile?.role}</dd></div>
           </dl>
         </section>
