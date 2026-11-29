@@ -22,22 +22,24 @@ begin;
 drop view if exists public.admin_students_overview;
 drop view if exists public.lecturer_students_overview;
 
+-- Drop the old units/registrations tables first. This removes the
+-- registrations_enforce_course trigger, which otherwise blocks dropping
+-- enforce_registration_course(). Nothing below reads these tables, and
+-- IF EXISTS keeps the migration re-runnable.
+drop table if exists public.registrations cascade;
+drop table if exists public.units cascade;
+
 drop trigger if exists enrollments_cleanup_registrations on public.enrollments;
 drop function if exists public.cleanup_registrations_on_enrollment_course_change();
 drop function if exists public.enforce_registration_course();
 drop function if exists public.admin_set_student_course(uuid, uuid);
-drop function if exists public.student_enrolled_in_course(uuid, uuid);
+-- NOTE: student_enrolled_in_course() is referenced by the results policies.
+-- It is updated in place in section 6 instead of being dropped here.
 -- These return different column sets than the old versions, so they must be
 -- dropped before being recreated.
 drop function if exists public.admin_recent_enrollments(integer);
 drop function if exists public.admin_dashboard_stats();
 drop function if exists public.admin_students_per_course();
-
--- Drop the old units/registrations tables early. Nothing below reads them, and
--- dropping them first keeps this migration re-runnable (policies on a missing
--- table cannot be dropped with IF EXISTS).
-drop table if exists public.registrations cascade;
-drop table if exists public.units cascade;
 
 -- Policies that referenced the old columns.
 drop policy if exists enrollments_lecturer_select_assigned on public.enrollments;
