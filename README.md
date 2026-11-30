@@ -118,8 +118,22 @@ College -> Department -> Course (subject)
 Privileged account actions use Vercel functions:
 - `POST /api/students/create` - admin-only, creates auth user + profile + student, returns temporary password once.
 - `POST /api/students/delete` - admin-only, removes student app data and auth user.
+- `POST /api/students/reset-password` - admin-only, resets a student's password.
 - `POST /api/lecturers/create` - admin-only, creates a lecturer auth user + profile + course assignments, returns temporary password once.
 - `POST /api/lecturers/delete` - admin-only, removes lecturer assignments, profile, and auth user.
+- `POST /api/admins/create` - **super admin only**, creates an admin auth user + profile, returns temporary password once.
+- `POST /api/admins/reset-password` - **super admin only**, resets another admin's password.
+- `POST /api/admins/delete` - **super admin only**, removes another admin's profile and auth user.
+
+### Super admin
+
+The account signed in with the Supabase Auth email **`admin@studentportal.com`** is the super admin.
+Only that account sees the **Admins** page and can call the `/api/admins/*` endpoints.
+
+Every other account with the `admin` role gets the normal admin dashboard (students, lecturers,
+colleges, departments, courses, results, announcements) but no Admins page. The check uses the
+verified Auth email, not the editable `profiles.email` column, so another admin cannot claim the
+role by editing their profile row.
 
 To test locally with Vercel dev:
 ```bash
@@ -138,7 +152,8 @@ npm run seed
 ```
 
 Seeded credentials:
-- Admin: `admin@portal.test` / `Password123!` (created as convenience; still follow manual bootstrap for real setup)
+- Admin: `admin@portal.test` / `Password123!` (a normal admin; it does not see the Admins page)
+- Super admin: sign in with `admin@studentportal.com` to create and manage other admins
 - Lecturer: `lecturer@portal.test` / `Password123!` (Computer Science department, assigned to CSC 1201 and CSC 2223)
 - Students: `student01@portal.test` ... `student20@portal.test` / `Password123!`
 - Seeded students and lecturers have `must_change_password=true`.
@@ -149,6 +164,7 @@ Seeded credentials:
 
 - RLS enabled on all tables: `profiles`, `students`, `faculties`, `departments`, `courses`, `enrollments`, `course_registrations`, `lecturer_courses`, `lecturer_profiles`, `results`, `announcements`.
 - `is_admin()` is `SECURITY DEFINER` with fixed `search_path`.
+- Super admin access is determined by the verified Supabase Auth email `admin@studentportal.com`, not the editable `profiles.email` column. The `/api/admins/*` endpoints re-check it server-side.
 - `is_lecturer()`, `lecturer_teaches_course()`, and `lecturer_teaches_student()` are `SECURITY DEFINER` with fixed `search_path`.
 - Students can only read their own profile/student/enrollment/course registrations; can read colleges/departments/courses; can read announcements for everyone or courses they registered for.
 - Lecturers can read only their own assignments and only students registered for courses they teach; they have no write access to academic data.

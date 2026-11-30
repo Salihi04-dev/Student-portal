@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Megaphone,
   Network,
+  ShieldCheck,
   StickyNote,
   UserCog,
   Users,
@@ -25,6 +26,8 @@ const adminItems = [
   { to: '/admin/announcements', label: 'Announcements', icon: Megaphone },
 ];
 
+const superAdminItem = { to: '/admin/admins', label: 'Admins', icon: ShieldCheck };
+
 const studentItems = [
   { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/student/profile', label: 'Profile', icon: Users },
@@ -41,8 +44,13 @@ const lecturerItems = [
   { to: '/lecturer/announcements', label: 'Internal Memos', icon: StickyNote },
 ];
 
-export default function Sidebar({ role, open, onClose }) {
-  const items = role === 'admin' ? adminItems : role === 'lecturer' ? lecturerItems : studentItems;
+export default function Sidebar({ role, isSuperAdmin = false, open, onClose }) {
+  let items = role === 'lecturer' ? lecturerItems : studentItems;
+  if (role === 'admin') {
+    items = isSuperAdmin
+      ? [...adminItems.slice(0, 3), superAdminItem, ...adminItems.slice(3)]
+      : adminItems;
+  }
   return (
     <>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={onClose} />}

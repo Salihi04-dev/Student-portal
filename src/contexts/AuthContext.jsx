@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
+import { isSuperAdminEmail } from '../lib/constants.js';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext(null);
@@ -102,17 +103,20 @@ export function AuthProvider({ children }) {
     return p;
   }, [session?.user?.id]);
 
+  const isSuperAdmin = isSuperAdminEmail(session?.user?.email);
+
   const value = useMemo(
     () => ({
       session,
       user: session?.user || null,
       profile,
+      isSuperAdmin,
       loading,
       signIn,
       signOut,
       refreshProfile,
     }),
-    [session, profile, loading, signIn, signOut, refreshProfile],
+    [session, profile, isSuperAdmin, loading, signIn, signOut, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

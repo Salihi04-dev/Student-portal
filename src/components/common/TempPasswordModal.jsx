@@ -2,7 +2,13 @@ import { Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from './Modal.jsx';
 
-export default function TempPasswordModal({ open, title = 'Temporary password', data, onClose }) {
+export default function TempPasswordModal({
+  open,
+  title = 'Temporary password',
+  data,
+  onClose,
+  note = 'The student must change this password on next login.',
+}) {
   const copy = async () => {
     if (!data?.password) return;
     try {
@@ -25,7 +31,7 @@ export default function TempPasswordModal({ open, title = 'Temporary password', 
             <Copy className="h-4 w-4" />Copy
           </button>
         </p>
-        <p className="mt-3 text-xs text-gray-500">The student must change this password on next login.</p>
+        <p className="mt-3 text-xs text-gray-500">{note}</p>
       </div>
       <div className="mt-5 flex justify-end">
         <button type="button" onClick={onClose} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Done</button>

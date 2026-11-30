@@ -16,6 +16,9 @@
  *   SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
  *
  * If the auth user already exists, its password is reset and the profile is promoted to admin.
+ *
+ * Only the account with the Auth email admin@studentportal.com is the app's super admin
+ * (it can open the Admins page). Accounts created here get the normal admin dashboard.
  */
 
 import crypto from 'node:crypto';

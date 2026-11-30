@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth.js';
 import { ROLES, homePathForRole } from '../lib/constants.js';
 import ProtectedRoute from '../components/layout/ProtectedRoute.jsx';
 import RoleRoute from '../components/layout/RoleRoute.jsx';
+import SuperAdminRoute from '../components/layout/SuperAdminRoute.jsx';
 import AdminLayout from '../components/layout/AdminLayout.jsx';
 import StudentLayout from '../components/layout/StudentLayout.jsx';
 import LecturerLayout from '../components/layout/LecturerLayout.jsx';
@@ -12,6 +13,7 @@ import AdminDashboardPage from '../pages/admin/DashboardPage.jsx';
 import AdminStudentsPage from '../pages/admin/StudentsPage.jsx';
 import AdminStudentDetailPage from '../pages/admin/StudentDetailPage.jsx';
 import AdminLecturersPage from '../pages/admin/LecturersPage.jsx';
+import AdminAdminsPage from '../pages/admin/AdminsPage.jsx';
 import AdminCollegesPage from '../pages/admin/CollegesPage.jsx';
 import AdminDepartmentsPage from '../pages/admin/DepartmentsPage.jsx';
 import AdminCoursesPage from '../pages/admin/CoursesPage.jsx';
@@ -52,6 +54,9 @@ export default function AppRouter() {
             <Route path="students" element={<AdminStudentsPage />} />
             <Route path="students/:id" element={<AdminStudentDetailPage />} />
             <Route path="lecturers" element={<AdminLecturersPage />} />
+            <Route path="admins" element={<SuperAdminRoute />}>
+              <Route index element={<AdminAdminsPage />} />
+            </Route>
             <Route path="colleges" element={<AdminCollegesPage />} />
             <Route path="faculties" element={<Navigate to="/admin/colleges" replace />} />
             <Route path="departments" element={<AdminDepartmentsPage />} />

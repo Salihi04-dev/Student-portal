@@ -1,6 +1,14 @@
 import { getAnonClient, supabaseAdmin } from './supabaseAdmin.js';
 import { getBearerToken, json } from './http.js';
 
+// Only this Supabase Auth account can manage other admin accounts.
+// The check uses the verified Auth email, not the editable profile email.
+export const SUPER_ADMIN_EMAIL = 'admin@studentportal.com';
+
+export function isSuperAdminEmail(email) {
+  return String(email || '').trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+}
+
 export async function requireAdmin(req, res) {
   const token = getBearerToken(req);
   if (!token) {
@@ -34,4 +42,16 @@ export async function requireAdmin(req, res) {
   }
 
   return { user, profile };
+}
+
+export async function requireSuperAdmin(req, res) {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return null;
+
+  if (!isSuperAdminEmail(admin.user.email)) {
+    json(res, 403, { error: 'Super admin access required.' });
+    return null;
+  }
+
+  return admin;
 }
