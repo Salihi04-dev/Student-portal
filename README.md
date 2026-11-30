@@ -86,7 +86,12 @@ College -> Department -> Course (subject)
 
 
 4. **Create first admin user**
-   - In Supabase Dashboard: Authentication > Users > Add user. Create user with email/password and confirm email.
+   - Fastest option (uses the service-role key in `.env.local`):
+     ```bash
+     npm run create-admin -- --email admin@example.com --name "Portal Admin"
+     ```
+     The script creates the auth user, confirms the email, and upserts the admin profile. If the email already exists, it resets the password and promotes the profile to admin. Omit `--password` to generate a temporary password, printed once.
+   - Manual option: in Supabase Dashboard > Authentication > Users > Add user. Create user with email/password and confirm email.
    - Copy the user's UUID.
    - Run in SQL Editor:
      ```sql
